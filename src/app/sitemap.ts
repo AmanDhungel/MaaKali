@@ -6,15 +6,21 @@ import { services } from "@/data/services";
 import { SITE_URL } from "@/lib/seo";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  // Stamping lastModified (even with a build-time value) gives Google a
+  // freshness signal to reason about when deciding what to (re)crawl next —
+  // entries with no lastModified at all are the weakest signal in the file.
+  const now = new Date();
+
   const staticRoutes: MetadataRoute.Sitemap = [
-    { url: `${SITE_URL}/`, changeFrequency: "daily", priority: 1 },
-    { url: `${SITE_URL}/product`, changeFrequency: "daily", priority: 0.9 },
-    { url: `${SITE_URL}/services`, changeFrequency: "weekly", priority: 0.9 },
-    { url: `${SITE_URL}/blog`, changeFrequency: "daily", priority: 0.7 },
+    { url: `${SITE_URL}/`, lastModified: now, changeFrequency: "daily", priority: 1 },
+    { url: `${SITE_URL}/product`, lastModified: now, changeFrequency: "daily", priority: 0.9 },
+    { url: `${SITE_URL}/services`, lastModified: now, changeFrequency: "weekly", priority: 0.9 },
+    { url: `${SITE_URL}/blog`, lastModified: now, changeFrequency: "daily", priority: 0.7 },
   ];
 
   const serviceRoutes: MetadataRoute.Sitemap = services.map((s) => ({
     url: `${SITE_URL}/services/${s.id}`,
+    lastModified: now,
     changeFrequency: "monthly",
     priority: 0.8,
   }));
