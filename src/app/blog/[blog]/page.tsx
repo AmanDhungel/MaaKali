@@ -3,6 +3,7 @@ import connectionDB from "@/connectDB/connectionDB";
 import Blog from "@/models/Blog";
 import BlogDetailClient from "@/components/blog/BlogDetailClient";
 import { buildKeywords, CORE_KEYWORDS, SITE_URL } from "@/lib/seo";
+import { BUSINESS_ID } from "@/components/StructuredData";
 
 // Cache the server-rendered page for 1 hour (ISR) so Google always gets
 // real HTML content without hammering the DB on every crawl request.
@@ -17,6 +18,7 @@ interface RawBlog {
   tags: string[];
   image: string;
   createdAt?: string;
+  updatedAt?: string;
 }
 
 async function getBlog(id: string): Promise<RawBlog | null> {
@@ -71,12 +73,10 @@ export default async function SingleBlogPage({
         description: blog.excerpt,
         image: blog.image,
         author: { "@type": "Person", name: blog.author },
-        publisher: {
-          "@type": "Organization",
-          name: "Maa Kali Hardware",
-          logo: { "@type": "ImageObject", url: `${SITE_URL}/dh.png` },
-        },
+        // Points at the site-wide HardwareStore entity (StructuredData.tsx).
+        publisher: { "@id": BUSINESS_ID },
         datePublished: blog.createdAt,
+        dateModified: blog.updatedAt ?? blog.createdAt,
         mainEntityOfPage: `${SITE_URL}/blog/${id}`,
         keywords: blog.tags?.join(", "),
       }

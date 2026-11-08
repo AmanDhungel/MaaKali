@@ -3,7 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { services, getService, SERVICE_TO_PRODUCT_CATEGORY } from "@/data/services";
 import Reveal from "@/components/Reveal";
-import { buildKeywords, SITE_URL } from "@/lib/seo";
+import { BUSINESS, buildKeywords, SITE_NAME, SITE_URL } from "@/lib/seo";
+import { BUSINESS_ID } from "@/components/StructuredData";
 
 export function generateStaticParams() {
   return services.map((s) => ({ slug: s.id }));
@@ -49,13 +50,45 @@ export default async function ServiceDetailPage({
     "@type": "Service",
     name: service.name,
     description: service.desc,
-    provider: {
-      "@type": "HardwareStore",
-      name: "Maa Kali Hardware",
-      url: SITE_URL,
-    },
-    areaServed: ["Bhaktapur", "Kathmandu", "Kathmandu Valley", "Nepal"],
+    serviceType: service.name,
+    // Points at the site-wide HardwareStore entity (StructuredData.tsx).
+    provider: { "@id": BUSINESS_ID },
+    areaServed: ["Bhaktapur", "Kathmandu", "Lalitpur", "Kathmandu Valley"].map(
+      (name) => ({ "@type": "Place", name })
+    ),
     url: `${SITE_URL}/services/${service.id}`,
+  };
+
+  // Short, self-contained answers built only from facts the site already
+  // states. Rendered visibly below AND as FAQPage schema: direct Q&A passages
+  // are what Google AI Overviews, ChatGPT and Perplexity quote most readily.
+  const faqs = [
+    {
+      q: `What does your ${service.name.toLowerCase()} service include?`,
+      a: `${SITE_NAME}'s ${service.name.toLowerCase()} service covers: ${service.scope.join(", ")}. ${service.long}`,
+    },
+    {
+      q: `Do you provide ${service.name.toLowerCase()} in Kathmandu and Lalitpur?`,
+      a: `Yes. ${SITE_NAME} is based in ${BUSINESS.addressLocality} and provides ${service.name.toLowerCase()} across the whole Kathmandu Valley, including Bhaktapur, Kathmandu and Lalitpur, using our own skilled teams.`,
+    },
+    {
+      q: `How do I get a quote for ${service.name.toLowerCase()}?`,
+      a: `Call ${SITE_NAME} on ${BUSINESS.telephone} or send a request through the contact form on our website. We give a free, itemised quote for materials and labour, usually on the same day.`,
+    },
+    {
+      q: "Do you also supply the materials?",
+      a: `Yes. ${SITE_NAME} has been a hardware store in ${BUSINESS.addressLocality} since ${BUSINESS.foundingDate}, stocking 12,000+ genuine branded products, so our team supplies the materials and does the work under one roof.`,
+    },
+  ];
+
+  const faqLd = {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: faqs.map((f) => ({
+      "@type": "Question",
+      name: f.q,
+      acceptedAnswer: { "@type": "Answer", text: f.a },
+    })),
   };
 
   const breadcrumbLd = {
@@ -79,6 +112,11 @@ export default async function ServiceDetailPage({
         type="application/ld+json"
         // eslint-disable-next-line react/no-danger
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd) }}
+      />
+      <script
+        type="application/ld+json"
+        // eslint-disable-next-line react/no-danger
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqLd) }}
       />
       {/* HERO */}
       <section className="relative bg-ink text-white overflow-hidden px-[6vw] pt-[74px] pb-20">
@@ -192,6 +230,26 @@ export default async function ServiceDetailPage({
                 <h3 className="text-[19px] font-extrabold mb-2.5">{p.t}</h3>
                 <p className="text-white/66 text-sm leading-relaxed">{p.d}</p>
               </Reveal>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* FAQ */}
+      <section className="bg-white px-[6vw] py-24">
+        <div className="max-w-[900px] mx-auto">
+          <div className="font-accent text-xs tracking-[.2em] text-forest mb-3.5">
+            FAQ
+          </div>
+          <h2 className="font-black tracking-[-.02em] mb-10 text-[clamp(26px,3vw,40px)]">
+            {service.name}: frequently asked questions
+          </h2>
+          <div className="divide-y divide-border-light border-y border-border-light">
+            {faqs.map((f) => (
+              <div key={f.q} className="py-6">
+                <h3 className="text-[18px] font-extrabold mb-2.5">{f.q}</h3>
+                <p className="text-body-muted leading-relaxed text-[15.5px]">{f.a}</p>
+              </div>
             ))}
           </div>
         </div>

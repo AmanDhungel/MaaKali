@@ -1,15 +1,20 @@
 import type { Metadata } from "next";
-import HeroSection from "../pages/Hero";
-import ServicesTeaser from "../pages/ServicesTeaser";
+import HeroSection from "../sections/Hero";
+import ServicesTeaser from "../sections/ServicesTeaser";
 import ProductShowcase from "../components/Product";
-import AboutUsSection from "../pages/AboutUs";
-import ContactUsSection from "../pages/Contact";
+import AboutUsSection from "../sections/AboutUs";
+import ContactUsSection from "../sections/Contact";
 import { buildKeywords, CORE_KEYWORDS } from "@/lib/seo";
 
 export const metadata: Metadata = {
-  title: "Best Hardware Store in Bhaktapur & Kathmandu Valley",
+  // The root layout's title template does not apply to the root page itself,
+  // so the brand name has to be written out here.
+  title: {
+    absolute:
+      "Maa Kali Hardware | Hardware Store in Bhaktapur & Kathmandu Valley",
+  },
   description:
-    "Maa Kali Hardware is the best hardware store in Bhaktapur, trusted across the Kathmandu Valley since 1998. Shop 12,000+ genuine hardware, plumbing, electrical and paint products, or book a plumber, electrician or construction company near you for room addition, house repairing and full home construction.",
+    "Hardware store in Bhaktapur since 1998: 12,000+ genuine plumbing, electrical, paint & construction products, plus plumbers, electricians and home construction.",
   keywords: buildKeywords(CORE_KEYWORDS, [
     "hardware shop in Bhaktapur",
     "hardware store near me Bhaktapur",

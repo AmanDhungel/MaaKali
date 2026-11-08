@@ -3,6 +3,7 @@ import connectionDB from "@/connectDB/connectionDB";
 import Product from "@/models/Product";
 import ProductDetailClient from "@/components/product/ProductDetailClient";
 import { buildKeywords, CORE_KEYWORDS, SITE_URL } from "@/lib/seo";
+import { BUSINESS_ID } from "@/components/StructuredData";
 
 // Cache the server-rendered page for 1 hour (ISR) so Google always gets
 // real HTML content without hammering the DB on every crawl request.
@@ -73,9 +74,14 @@ export default async function SingleProductPage({
     ? {
         "@context": "https://schema.org",
         "@type": "Product",
+        "@id": `${SITE_URL}/product/${id}#product`,
+        url: `${SITE_URL}/product/${id}`,
+        sku: id,
         name: product.name,
         image: product.image,
-        description: product.description,
+        description:
+          product.description ||
+          `${product.name} by ${product.brand} — genuine ${product.category.toLowerCase()} product available at Maa Kali Hardware, Bhaktapur.`,
         brand: { "@type": "Brand", name: product.brand },
         category: product.category,
         offers: {
@@ -83,12 +89,26 @@ export default async function SingleProductPage({
           url: `${SITE_URL}/product/${id}`,
           priceCurrency: "NPR",
           price: product.price,
+          itemCondition: "https://schema.org/NewCondition",
           availability:
             product.inStock === "true"
               ? "https://schema.org/InStock"
               : "https://schema.org/OutOfStock",
-          seller: { "@type": "Organization", name: "Maa Kali Hardware" },
+          // Points at the site-wide HardwareStore entity (StructuredData.tsx).
+          seller: { "@id": BUSINESS_ID },
         },
+      }
+    : null;
+
+  const breadcrumbLd = product
+    ? {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home", item: SITE_URL },
+          { "@type": "ListItem", position: 2, name: "Products", item: `${SITE_URL}/product` },
+          { "@type": "ListItem", position: 3, name: product.name, item: `${SITE_URL}/product/${id}` },
+        ],
       }
     : null;
 
@@ -99,6 +119,13 @@ export default async function SingleProductPage({
           type="application/ld+json"
           // eslint-disable-next-line react/no-danger
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        />
+      )}
+      {breadcrumbLd && (
+        <script
+          type="application/ld+json"
+          // eslint-disable-next-line react/no-danger
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd) }}
         />
       )}
       {/* Pass server-fetched product as initial data so the first HTML response

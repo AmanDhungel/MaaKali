@@ -654,7 +654,7 @@ export const steps = [
 export const contactCards = [
   { icon: "📍", title: "Our Store", body: "Maa Kali Hardware, Main Road\nBhaktapur · Kathmandu Valley, Nepal" },
   { icon: "📞", title: "Call Us", body: "9851081637" },
-  { icon: "✉️", title: "Email Us", body: "hello@maakalihardware.com.np" },
+  { icon: "✉️", title: "Email Us", body: "binaydhungel@gmail.com" },
   { icon: "🕖", title: "Opening Hours", body: "Sun–Fri: 7:00 AM – 7:00 PM\nSat: 7:00 AM – 3:00 PM" },
 ];
 

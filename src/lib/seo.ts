@@ -2,10 +2,16 @@ export const SITE_URL = "https://nationalhomedecor.com.np";
 export const SITE_NAME = "Maa Kali Hardware";
 export const DEFAULT_OG_IMAGE = "/hardware1.webp";
 
+// One consistent business identity for the site, the Google Business Profile
+// and social profiles. "National Home Decor" is the domain / social handle, so
+// it is declared as an alternate name to tie both names to one business for
+// Google and AI answer engines.
 export const BUSINESS = {
   legalName: "Maa Kali Hardware & Home Solutions",
+  alternateName: ["National Home Decor", "Maa Kali Hardware & Home Solutions"],
+  foundingDate: "1998",
   telephone: "+977-9851081637",
-  email: "hello@maakalihardware.com.np",
+  email: "binaydhungel@gmail.com",
   streetAddress: "Main Road, Radhe Radhe",
   addressLocality: "Bhaktapur",
   addressRegion: "Bagmati Province",
@@ -118,6 +124,7 @@ export const CORE_KEYWORDS = [
   "construction materials Nepal",
   "home renovation Nepal",
   "Maa Kali Hardware",
+  "National Home Decor",
 ];
 
 export function buildKeywords(...groups: (string[] | undefined)[]) {
