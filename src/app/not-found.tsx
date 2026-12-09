@@ -50,9 +50,9 @@ const NotFoundPage = () => {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {[
             { name: "Products", path: "/product" },
-            { name: "Services", path: "/#services" },
-            { name: "About Us", path: "/#about" },
-            { name: "Contact", path: "/#contact" },
+            { name: "Services", path: "/services" },
+            { name: "About Us", path: "/about" },
+            { name: "Contact", path: "/contact" },
           ].map((link) => (
             <a
               key={link.path}
@@ -69,7 +69,7 @@ const NotFoundPage = () => {
         <Mail className="h-4 w-4 mr-2" />
         Can't find what you need?{" "}
         <a
-          href="/#contact"
+          href="/contact"
           className="ml-1 text-amber-600 dark:text-amber-400 hover:underline">
           Contact us
         </a>

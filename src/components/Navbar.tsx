@@ -33,9 +33,9 @@ const Navbar = () => {
         { name: "Home", path: "/" },
         { name: "Products", path: "/product" },
         { name: "Services", path: "/services" },
-        { name: "About", path: pathname === "/" ? "#about" : "/#about" },
+        { name: "About", path: "/about" },
         { name: "Blog", path: "/blog" },
-        { name: "Contact", path: pathname === "/" ? "#contact" : "/#contact" },
+        { name: "Contact", path: "/contact" },
       ]);
     }
   }, [pathname, isAdmin]);
@@ -86,7 +86,7 @@ const Navbar = () => {
             ) : (
               <>
                 <Link
-                  href="/#contact"
+                  href="/contact"
                   className="cursor-pointer bg-forest hover:bg-mint hover:text-ink text-white font-bold text-sm px-5 py-[11px] transition-colors"
                 >
                   Get a Quote →

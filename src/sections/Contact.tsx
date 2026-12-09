@@ -7,6 +7,7 @@ import { ContactFormProps, ContactFormType } from "@/types/contact.types";
 import { zodResolver } from "@hookform/resolvers/zod";
 import Reveal from "@/components/Reveal";
 import Eyebrow from "@/components/Eyebrow";
+import { BUSINESS, HOURS } from "@/lib/seo";
 
 const queryClient = new QueryClient();
 
@@ -14,26 +15,26 @@ const contactCards = [
   {
     icon: "📍",
     title: "Our Store",
-    body: "Maa Kali Hardware, Bhaktapur",
+    body: `Maa Kali Hardware\n${BUSINESS.addressLine}`,
     link: {
-      href: "https://maps.app.goo.gl/nfZkfVEQiof2pJiSA",
+      href: BUSINESS.mapUrl,
       label: "View on Google Maps →",
     },
   },
   {
     icon: "📞",
     title: "Call Us",
-    body: "+977 - 9851081637 (Store)\n+977 - 9841227822 (Mobile)",
+    body: `${BUSINESS.telephoneDisplay} (Store)\n${BUSINESS.mobileDisplay} (Mobile)`,
   },
   {
     icon: "✉️",
     title: "Email Us",
-    body: "binaydhungel@gmail.com",
+    body: BUSINESS.email,
   },
   {
     icon: "🕖",
     title: "Opening Hours",
-    body: "Sun–Fri: 7:00 AM – 7:00 PM\nSat: 7:00 AM – 3:00 PM",
+    body: HOURS.lines.join("\n"),
   },
 ];
 
