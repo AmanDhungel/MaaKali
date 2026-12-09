@@ -1,27 +1,27 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
-import { GETProducts } from "@/services/product.services";
-import { Loader2 } from "lucide-react";
-import { ShoppingCart, Star } from "react-feather";
-import { ProductFormProps } from "@/types/product.types";
+import { ShoppingCart } from "react-feather";
 import { useProductStore } from "@/store/product.store";
 import { toast } from "react-toastify";
 import Link from "next/link";
 import Reveal from "@/components/Reveal";
 import Eyebrow from "@/components/Eyebrow";
+import type { PublicProduct } from "@/lib/content";
 
-const ProductCard = ({ product, index = 0 }: { product: ProductFormProps; index?: number }) => {
+const ProductCard = ({ product, index = 0 }: { product: PublicProduct; index?: number }) => {
   const addToCart = useProductStore((state) => state.addToCart);
+  const href = `/product/${product.slug}`;
 
   return (
     <Reveal
       index={index % 8}
       className="group bg-white border border-border-light flex flex-col transition-all hover:-translate-y-1 hover:shadow-[0_20px_40px_rgba(10,20,29,.12)]"
     >
-      <Link href={`/product/${product._id}`} className="relative block aspect-square bg-[#EEF4EF] overflow-hidden">
+      <Link href={href} className="relative block aspect-square bg-[#EEF4EF] overflow-hidden">
         <img
           src={product.image}
-          alt={product.name}
+          alt={product.displayName}
+          loading="lazy"
           className="w-full h-full object-cover"
         />
         <span className="absolute top-2.5 left-2.5 bg-ink text-white font-accent text-[9.5px] tracking-[.08em] px-2 py-1">
@@ -35,15 +35,9 @@ const ProductCard = ({ product, index = 0 }: { product: ProductFormProps; index?
       </Link>
 
       <div className="p-[18px] flex flex-col gap-2 flex-1">
-        <div className="flex items-center justify-between">
-          <span className="text-[11px] text-body-muted uppercase">{product.brand}</span>
-          <div className="flex items-center">
-            <Star className="h-3.5 w-3.5 text-forest fill-forest" />
-            <span className="text-xs text-body-muted ml-1">{product.rating}</span>
-          </div>
-        </div>
+        <span className="text-[11px] text-body-muted uppercase">{product.brand}</span>
 
-        <Link href={`/product/${product._id}`}>
+        <Link href={href}>
           <h3 className="text-[15.5px] font-bold leading-snug line-clamp-2 hover:text-forest transition-colors">
             {product.name}
           </h3>
@@ -51,14 +45,17 @@ const ProductCard = ({ product, index = 0 }: { product: ProductFormProps; index?
 
         <div className="mt-auto flex items-center justify-between pt-2.5">
           <div>
-            <span className="font-black text-[16px] text-ink">Rs. {product?.price}</span>
+            <span className="font-black text-[16px] text-ink">
+              Rs. {Number(product.price).toLocaleString()}
+            </span>
             {product.originalPrice && (
               <span className="text-xs text-body-muted line-through ml-2">
-                Rs. {product.originalPrice}
+                Rs. {Number(product.originalPrice).toLocaleString()}
               </span>
             )}
           </div>
           <button
+            aria-label={`Add ${product.name} to cart`}
             className="w-[34px] h-[34px] bg-forest hover:bg-mint hover:text-ink text-white flex items-center justify-center font-extrabold transition-colors"
             onClick={() => {
               addToCart(product);
@@ -89,8 +86,16 @@ const ProductCard = ({ product, index = 0 }: { product: ProductFormProps; index?
   );
 };
 
-const ProductShowcase = () => {
-  const { data, isLoading } = GETProducts();
+interface ProductShowcaseProps {
+  /** Rendered on the server, so every product link is in the page HTML. */
+  products: PublicProduct[];
+  heading?: string;
+}
+
+const ProductShowcase = ({
+  products,
+  heading = "Featured products from Maa Kali Hardware",
+}: ProductShowcaseProps) => {
   const [activeCat, setActiveCat] = useState("All");
 
   // Lets service pages deep-link into a pre-filtered category, e.g. /product?category=Plumbing
@@ -99,15 +104,15 @@ const ProductShowcase = () => {
     if (category) setActiveCat(category);
   }, []);
 
-  const cats = useMemo(() => {
-    if (!data) return ["All"];
-    return ["All", ...Array.from(new Set(data.map((p) => p.category))).sort()];
-  }, [data]);
+  const cats = useMemo(
+    () => ["All", ...Array.from(new Set(products.map((p) => p.category))).sort()],
+    [products]
+  );
 
-  const filtered = useMemo(() => {
-    if (!data) return [];
-    return activeCat === "All" ? data : data.filter((p) => p.category === activeCat);
-  }, [data, activeCat]);
+  const filtered = useMemo(
+    () => (activeCat === "All" ? products : products.filter((p) => p.category === activeCat)),
+    [products, activeCat]
+  );
 
   return (
     <section className="bg-offwhite px-[6vw] py-[100px]" id="products">
@@ -115,7 +120,7 @@ const ProductShowcase = () => {
         <Reveal className="mb-10">
           <Eyebrow index="02" label="SHOP BY CATEGORY" />
           <h2 className="font-black tracking-[-.02em] leading-[1.02] max-w-[680px] text-[clamp(28px,3.6vw,44px)]">
-            Featured products from Maa Kali Hardware
+            {heading}
           </h2>
         </Reveal>
 
@@ -136,16 +141,23 @@ const ProductShowcase = () => {
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-[22px]">
-          {isLoading ? (
-            <Loader2 className="animate-spin text-forest" />
-          ) : filtered.length > 0 ? (
-            filtered.map((product: ProductFormProps, i: number) => (
+          {filtered.length > 0 ? (
+            filtered.map((product, i) => (
               <ProductCard key={product._id} product={product} index={i} />
             ))
           ) : (
             <p className="text-body-muted">No products available</p>
           )}
         </div>
+
+        <p className="mt-10 text-body-muted text-[15px]">
+          This is a selection of what we sell. Our Bhaktapur store carries 12,000+ items, so if
+          you don&apos;t see what you need,{" "}
+          <Link href="/contact" className="text-forest font-semibold underline underline-offset-2">
+            call or message us
+          </Link>{" "}
+          to check stock.
+        </p>
       </div>
     </section>
   );

@@ -1,6 +1,8 @@
 import { NextRequest } from "next/server";
 import connectionDB from "@/connectDB/connectionDB.js";
 import Blog from "@/models/Blog";
+import { revalidatePath } from "next/cache";
+import { slugForNewPost } from "@/lib/content";
 
 export async function GET(req: NextRequest) {
   try {
@@ -31,6 +33,7 @@ export async function POST(req: NextRequest) {
     } = body;
     const blog = new Blog({
       title,
+      slug: await slugForNewPost(title ?? ""),
       description,
       image,
       tags,
@@ -40,6 +43,8 @@ export async function POST(req: NextRequest) {
       excerpt,
     });
     await blog.save();
+    // Refresh the cached blog list and sitemap right away.
+    revalidatePath("/", "layout");
     return new Response(JSON.stringify(blog), { status: 201 });
   } catch (error) {
     return new Response(

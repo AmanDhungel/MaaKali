@@ -15,67 +15,9 @@ export interface Service {
   process: ServiceProcessStep[];
   num: string;
   items: string[];
-  keywords: string[];
 }
 
-// Extra high-intent keyword targets layered onto specific services, on top of
-// the name/location variants generated for every service below.
-const PRIORITY_KEYWORDS: Record<string, string[]> = {
-  "plumbing-solutions": [
-    "plumber",
-    "plumber near me",
-    "plumber in Bhaktapur",
-    "plumber in Kathmandu",
-    "plumbing service near me",
-  ],
-  "electrical-work": [
-    "electrician",
-    "electrician near me",
-    "electrician in Bhaktapur",
-    "electrician in Kathmandu",
-    "electrical contractor Nepal",
-  ],
-  repairing: [
-    "house repairing",
-    "repairing items",
-    "repairing",
-    "home repair near me",
-    "handyman near me Bhaktapur",
-  ],
-  "room-addition": [
-    "room addition",
-    "house addition",
-    "room addition near me",
-    "extra floor addition Nepal",
-  ],
-  "full-house-construction": [
-    "construction company",
-    "construction company near me",
-    "house construction company Nepal",
-    "turnkey construction Bhaktapur",
-  ],
-  "personal-home-construction": [
-    "construction company",
-    "construction company near me",
-    "home builder Nepal",
-    "custom home construction Bhaktapur",
-  ],
-  "commercial-building-construction": [
-    "construction company",
-    "construction company near me",
-    "commercial construction Nepal",
-    "building contractor Kathmandu Valley",
-  ],
-  renovation: ["house renovation Nepal", "home renovation near me", "repairing"],
-  waterproofing: ["waterproofing service near me", "roof waterproofing Nepal"],
-  "marble-tile-works": ["tile work near me", "marble flooring Nepal"],
-  "professional-painting": ["house painting near me", "painting contractor Bhaktapur"],
-  "false-ceiling": ["false ceiling near me", "false ceiling contractor Nepal"],
-  "modular-kitchen": ["modular kitchen near me", "modular kitchen Bhaktapur"],
-  "interior-designing": ["interior designer near me", "interior design Kathmandu Valley"],
-};
-
-const rawServices: (Omit<Service, "num" | "items" | "process" | "keywords"> & {
+const rawServices: (Omit<Service, "num" | "items" | "process"> & {
   process: { t: string; d: string }[];
 })[] = [
   {
@@ -591,19 +533,6 @@ export const services: Service[] = rawServices.map((s, i) => ({
   num: String(i + 1).padStart(2, "0"),
   items: s.scope.slice(0, 3),
   process: s.process.map((p, j) => ({ ...p, step: String(j + 1).padStart(2, "0") })),
-  keywords: Array.from(
-    new Set([
-      s.name,
-      `${s.name} in Bhaktapur`,
-      `${s.name} in Kathmandu`,
-      `${s.name} in Kathmandu Valley`,
-      `${s.name} near me`,
-      `${s.name} service in Nepal`,
-      `best ${s.name} in Nepal`,
-      "hardware store Bhaktapur",
-      ...(PRIORITY_KEYWORDS[s.id] ?? []),
-    ])
-  ),
 }));
 
 export function getService(id: string): Service | undefined {
@@ -625,7 +554,7 @@ export const brands = ["Asian Paints", "Berger", "Supreme", "Hindware", "Bosch",
 
 export const stats = [
   { value: "28+", label: "YEARS OF SERVICE" },
-  { value: "12k+", label: "PRODUCTS IN STOCK" },
+  { value: "12k+", label: "ITEMS IN STORE" },
   { value: "5,000+", label: "HOMES SERVED" },
   { value: "6", label: "SKILLED TEAMS" },
 ];
@@ -638,7 +567,7 @@ export const values = [
 ];
 
 export const whyFeatures = [
-  { title: "Wide Selection", desc: "Over 12,000 products from trusted brands, all under one roof." },
+  { title: "Wide Selection", desc: "Over 12,000 items in our Bhaktapur store, all under one roof." },
   { title: "Expert Guidance", desc: "Decades of know-how to help you pick the right material every time." },
   { title: "Service + Supply", desc: "We don't just sell — our own teams install, fit and finish." },
   { title: "Easy to Reach", desc: "Conveniently located with quick access across the Kathmandu Valley." },
@@ -652,8 +581,8 @@ export const steps = [
 ];
 
 export const contactCards = [
-  { icon: "📍", title: "Our Store", body: "Maa Kali Hardware, Main Road\nBhaktapur · Kathmandu Valley, Nepal" },
-  { icon: "📞", title: "Call Us", body: "9851081637" },
+  { icon: "📍", title: "Our Store", body: "Maa Kali Hardware, Radhe Radhe, Gankhu\nBhaktapur, Nepal" },
+  { icon: "📞", title: "Call Us", body: "+977 985-1081637 (Store)\n+977 984-1227822 (Mobile)" },
   { icon: "✉️", title: "Email Us", body: "binaydhungel@gmail.com" },
   { icon: "🕖", title: "Opening Hours", body: "Sun–Fri: 7:00 AM – 7:00 PM\nSat: 7:00 AM – 3:00 PM" },
 ];

@@ -3,8 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { services, getService, SERVICE_TO_PRODUCT_CATEGORY } from "@/data/services";
 import Reveal from "@/components/Reveal";
-import { BUSINESS, buildKeywords, SITE_NAME, SITE_URL } from "@/lib/seo";
-import { BUSINESS_ID } from "@/components/StructuredData";
+import { BUSINESS, pageMetadata, SITE_NAME, SITE_URL } from "@/lib/seo";
+import { BUSINESS_REF } from "@/components/StructuredData";
 
 export function generateStaticParams() {
   return services.map((s) => ({ slug: s.id }));
@@ -17,20 +17,13 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const service = getService(slug);
-  if (!service) return { title: "Service | Maa Kali Hardware" };
-  const title = `${service.name} in Bhaktapur & Kathmandu Valley`;
-  const description = `${service.desc} Serving Bhaktapur, Kathmandu and the whole Kathmandu Valley — request ${service.name.toLowerCase()} from Maa Kali Hardware's own skilled teams.`;
-  return {
-    title,
-    description,
-    keywords: buildKeywords(service.keywords),
-    alternates: { canonical: `/services/${service.id}` },
-    openGraph: {
-      title: `${title} | Maa Kali Hardware`,
-      description,
-      url: `/services/${service.id}`,
-    },
-  };
+  if (!service) return { title: "Service not found" };
+  return pageMetadata({
+    title: `${service.name} in Bhaktapur & Kathmandu Valley`,
+    // Main point first; pageMetadata trims to 155 characters.
+    description: `${service.desc} Done by ${SITE_NAME}'s own team across Bhaktapur, Kathmandu and Lalitpur. Free quote.`,
+    path: `/services/${service.id}`,
+  });
 }
 
 export default async function ServiceDetailPage({
@@ -52,7 +45,7 @@ export default async function ServiceDetailPage({
     description: service.desc,
     serviceType: service.name,
     // Points at the site-wide HardwareStore entity (StructuredData.tsx).
-    provider: { "@id": BUSINESS_ID },
+    provider: BUSINESS_REF,
     areaServed: ["Bhaktapur", "Kathmandu", "Lalitpur", "Kathmandu Valley"].map(
       (name) => ({ "@type": "Place", name })
     ),
@@ -73,11 +66,11 @@ export default async function ServiceDetailPage({
     },
     {
       q: `How do I get a quote for ${service.name.toLowerCase()}?`,
-      a: `Call ${SITE_NAME} on ${BUSINESS.telephone} or send a request through the contact form on our website. We give a free, itemised quote for materials and labour, usually on the same day.`,
+      a: `Call ${SITE_NAME} on ${BUSINESS.telephoneDisplay} or ${BUSINESS.mobileDisplay}, or send a request through the contact form on our website. We give a free, itemised quote for materials and labour, usually on the same day.`,
     },
     {
       q: "Do you also supply the materials?",
-      a: `Yes. ${SITE_NAME} has been a hardware store in ${BUSINESS.addressLocality} since ${BUSINESS.foundingDate}, stocking 12,000+ genuine branded products, so our team supplies the materials and does the work under one roof.`,
+      a: `Yes. ${SITE_NAME} has been a hardware store at Radhe Radhe, ${BUSINESS.addressLocality} since ${BUSINESS.foundingDate}, with 12,000+ items in store, so our team supplies the materials and does the work under one roof.`,
     },
   ];
 
@@ -154,12 +147,12 @@ export default async function ServiceDetailPage({
             {service.intro}
           </p>
           <div className="flex gap-3.5 flex-wrap mt-8">
-            <a
-              href="/#contact"
+            <Link
+              href="/contact"
               className="bg-forest hover:bg-mint hover:text-ink text-white font-bold text-[15px] px-7 py-[15px] transition-colors"
             >
               Request this service →
-            </a>
+            </Link>
             <Link
               href="/services"
               className="border border-white/28 hover:border-mint text-white font-bold text-[15px] px-7 py-[15px] transition-colors"
@@ -191,11 +184,8 @@ export default async function ServiceDetailPage({
             <p className="text-body-muted leading-relaxed mb-6 text-[15.5px]">
               {service.long}
             </p>
-            <div className="aspect-[4/3] bg-ink-2 border border-border-light flex items-center justify-center [background-image:repeating-linear-gradient(135deg,rgba(47,190,126,.12)_0_14px,transparent_14px_28px)]">
-              <span className="font-accent text-xs tracking-[.1em] text-forest uppercase">
-                [ project photo ]
-              </span>
-            </div>
+            {/* Add a real project photo here once one is available; the
+                visible "[ project photo ]" placeholder was removed. */}
           </Reveal>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-px bg-border-light border border-border-light">
             {service.scope.map((sc, i) => (
@@ -309,7 +299,7 @@ export default async function ServiceDetailPage({
             </p>
           </div>
           <a
-            href="/#contact"
+            href="/contact"
             className="bg-ink text-white font-extrabold text-base px-9 py-[19px] whitespace-nowrap transition-transform hover:-translate-y-1"
           >
             Get a Free Quote →

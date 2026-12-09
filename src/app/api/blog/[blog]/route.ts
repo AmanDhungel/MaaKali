@@ -2,6 +2,8 @@ import connectionDB from "@/connectDB/connectionDB";
 import Blog from "@/models/Blog";
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+import { revalidatePath } from "next/cache";
+import { currentPostSlug } from "@/lib/content";
 
 export async function DELETE(
   request: NextRequest,
@@ -17,6 +19,7 @@ export async function DELETE(
       return NextResponse.json({ message: "Blog not found" }, { status: 404 });
     }
 
+    revalidatePath("/", "layout");
     return NextResponse.json(deletedBlog, { status: 200 });
   } catch (error) {
     return NextResponse.json(
@@ -66,7 +69,12 @@ export async function PATCH(
     relatedPosts,
   } = body;
   try {
+    await connectionDB();
+    // Freeze the post's current URL before a title change can alter it.
+    const existing = await Blog.findById(blog).select("slug").lean<{ slug?: string }>();
+    const slug = existing?.slug || (await currentPostSlug(blog)) || undefined;
     const res = await Blog.findByIdAndUpdate(blog, {
+      slug,
       title,
       author,
       description,
@@ -76,6 +84,7 @@ export async function PATCH(
       tags,
       relatedPosts,
     });
+    revalidatePath("/", "layout");
     return NextResponse.json({
       message: "blog updated successfully",
       data: res,

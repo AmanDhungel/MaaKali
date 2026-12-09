@@ -8,7 +8,6 @@ import { ToastContainer } from "react-toastify";
 import TanStackQuery from "@/context/TanStackQuery";
 import {
   BUSINESS,
-  CORE_KEYWORDS,
   DEFAULT_OG_IMAGE,
   SITE_NAME,
   SITE_URL,
@@ -36,41 +35,35 @@ const spaceMono = Space_Mono({
   weight: ["400", "700"],
 });
 
+// Defaults for every page. Pages set their own canonical through
+// pageMetadata(); there is deliberately no canonical here, so the 404 page
+// does not inherit one pointing at the homepage.
+const DEFAULT_TITLE = "Maa Kali Hardware | Hardware Store in Bhaktapur & Kathmandu Valley";
+const DEFAULT_DESCRIPTION =
+  "Family-run hardware store at Radhe Radhe, Bhaktapur since 1998: plumbing, electrical, paint, tiles and building materials, plus home construction services.";
+
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default:
-      "Maa Kali Hardware | Best Hardware Store in Bhaktapur, Kathmandu Valley",
+    default: DEFAULT_TITLE,
     template: `%s | ${SITE_NAME}`,
   },
-  description:
-    "Maa Kali Hardware & Home Solutions is the best hardware store in Bhaktapur, serving the whole Kathmandu Valley since 1998. Find a trusted plumber, electrician and construction company near you, plus 12,000+ genuine hardware, plumbing, electrical, paint and construction products.",
-  keywords: CORE_KEYWORDS,
+  description: DEFAULT_DESCRIPTION,
   applicationName: SITE_NAME,
-  authors: [{ name: SITE_NAME }],
-  alternates: {
-    canonical: "/",
-  },
+  authors: [{ name: SITE_NAME, url: SITE_URL }],
   openGraph: {
     type: "website",
-    locale: "en_US",
-    url: SITE_URL,
+    locale: "en_NP",
     siteName: SITE_NAME,
-    title:
-      "Maa Kali Hardware | Best Hardware Store in Bhaktapur, Kathmandu Valley",
-    description:
-      "Trusted hardware store, plumber, electrician and construction company in Bhaktapur & the Kathmandu Valley since 1998. 12,000+ genuine products plus expert home services.",
-    images: [
-      { url: DEFAULT_OG_IMAGE, width: 1200, height: 630, alt: SITE_NAME },
-    ],
+    title: DEFAULT_TITLE,
+    description: DEFAULT_DESCRIPTION,
+    images: [DEFAULT_OG_IMAGE],
   },
   twitter: {
     card: "summary_large_image",
-    title:
-      "Maa Kali Hardware | Best Hardware Store in Bhaktapur, Kathmandu Valley",
-    description:
-      "Trusted hardware store, plumber, electrician and construction company in Bhaktapur & the Kathmandu Valley since 1998.",
-    images: [DEFAULT_OG_IMAGE],
+    title: DEFAULT_TITLE,
+    description: DEFAULT_DESCRIPTION,
+    images: [DEFAULT_OG_IMAGE.url],
   },
   robots: {
     index: true,
@@ -87,6 +80,7 @@ export const metadata: Metadata = {
   other: {
     "geo.placename": BUSINESS.addressLocality,
     "geo.region": "NP",
+    "geo.position": `${BUSINESS.geo.latitude};${BUSINESS.geo.longitude}`,
   },
 };
 

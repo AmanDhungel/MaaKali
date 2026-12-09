@@ -1,6 +1,8 @@
 import connectionDB from "@/connectDB/connectionDB";
 import Product from "@/models/Product";
 import { NextRequest } from "next/server";
+import { revalidatePath } from "next/cache";
+import { currentProductSlug } from "@/lib/content";
 
 export async function GET(
   request: NextRequest,
@@ -37,6 +39,7 @@ export async function DELETE(
         status: 404,
       });
     }
+    revalidatePath("/", "layout");
     return new Response(JSON.stringify(deletedProduct), { status: 200 });
   } catch (error) {
     console.error("Error deleting product:", error);
@@ -70,9 +73,13 @@ export async function PATCH(
   } = body;
   try {
     await connectionDB();
+    // Freeze the product's current URL before a rename can change it.
+    const existing = await Product.findById(product).select("slug").lean<{ slug?: string }>();
+    const slug = existing?.slug || (await currentProductSlug(product)) || undefined;
     const updatedProduct = await Product.findByIdAndUpdate(
       product,
       {
+        slug,
         image,
         name,
         category,
@@ -94,6 +101,7 @@ export async function PATCH(
         status: 404,
       });
     }
+    revalidatePath("/", "layout");
     return new Response(JSON.stringify(updatedProduct), { status: 200 });
   } catch (error) {
     return new Response(

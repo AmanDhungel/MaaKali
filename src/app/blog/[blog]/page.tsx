@@ -1,119 +1,95 @@
 import type { Metadata } from "next";
-import connectionDB from "@/connectDB/connectionDB";
-import Blog from "@/models/Blog";
+import { notFound, permanentRedirect } from "next/navigation";
 import BlogDetailClient from "@/components/blog/BlogDetailClient";
-import { buildKeywords, CORE_KEYWORDS, SITE_URL } from "@/lib/seo";
-import { BUSINESS_ID } from "@/components/StructuredData";
+import { pageMetadata, SITE_URL } from "@/lib/seo";
+import { getPostByParam } from "@/lib/content";
+import { BUSINESS_REF } from "@/components/StructuredData";
+import { DEFAULT_RELATED_LINKS, RELATED_LINKS } from "@/data/contentPlan";
 
-// Cache the server-rendered page for 1 hour (ISR) so Google always gets
-// real HTML content without hammering the DB on every crawl request.
+// Cache the server-rendered page for 1 hour (ISR); admin edits refresh it at once.
 export const revalidate = 3600;
 
-interface RawBlog {
-  _id: string;
-  title: string;
-  excerpt: string;
-  description?: string;
-  author: string;
-  tags: string[];
-  image: string;
-  createdAt?: string;
-  updatedAt?: string;
+// No pages are built ahead of time; each is rendered on its first request and
+// then cached (ISR) instead of hitting the database on every visit.
+export async function generateStaticParams() {
+  return [];
 }
 
-async function getBlog(id: string): Promise<RawBlog | null> {
-  try {
-    await connectionDB();
-    const blog = await Blog.findById(id).lean();
-    return blog ? JSON.parse(JSON.stringify(blog)) : null;
-  } catch {
-    return null;
-  }
-}
+type Params = { params: Promise<{ blog: string }> };
 
-export async function generateMetadata({
-  params,
-}: {
-  params: Promise<{ blog: string }>;
-}): Promise<Metadata> {
-  const { blog: id } = await params;
-  const blog = await getBlog(id);
-  if (!blog) return { title: "Blog | Maa Kali Hardware" };
+export async function generateMetadata({ params }: Params): Promise<Metadata> {
+  const { blog: param } = await params;
+  const { post } = await getPostByParam(param);
+  if (!post || post.status === "redirect") return { title: "Blog" };
 
-  return {
-    title: blog.title,
-    description: blog.excerpt,
-    keywords: buildKeywords(CORE_KEYWORDS, blog.tags, [blog.title]),
-    alternates: { canonical: `/blog/${id}` },
+  return pageMetadata({
+    title: post.title,
+    description: post.excerpt || post.title,
+    path: `/blog/${post.slug}`,
+    images: [post.image],
     openGraph: {
       type: "article",
-      title: blog.title,
-      description: blog.excerpt,
-      url: `/blog/${id}`,
-      images: blog.image ? [{ url: blog.image }] : undefined,
-      authors: [blog.author],
-      tags: blog.tags,
+      publishedTime: post.createdAt,
+      modifiedTime: post.updatedAt,
+      tags: post.tags,
     },
-  };
+    // Festival greetings and unfinished drafts stay out of Google.
+    noindex: post.status !== "live",
+  });
 }
 
-export default async function SingleBlogPage({
-  params,
-}: {
-  params: Promise<{ blog: string }>;
-}) {
-  const { blog: id } = await params;
-  const blog = await getBlog(id);
+export default async function SingleBlogPage({ params }: Params) {
+  const { blog: param } = await params;
+  const { post, isLegacyIdUrl } = await getPostByParam(param);
+  if (!post) notFound();
+  // Merged posts move permanently to the page that absorbed them.
+  if (post.redirectTo) permanentRedirect(post.redirectTo);
+  // Old /blog/<database id> links move permanently to the readable URL.
+  if (isLegacyIdUrl) permanentRedirect(`/blog/${post.slug}`);
 
-  const jsonLd = blog
-    ? {
-        "@context": "https://schema.org",
-        "@type": "Article",
-        headline: blog.title,
-        description: blog.excerpt,
-        image: blog.image,
-        author: { "@type": "Person", name: blog.author },
-        // Points at the site-wide HardwareStore entity (StructuredData.tsx).
-        publisher: { "@id": BUSINESS_ID },
-        datePublished: blog.createdAt,
-        dateModified: blog.updatedAt ?? blog.createdAt,
-        mainEntityOfPage: `${SITE_URL}/blog/${id}`,
-        keywords: blog.tags?.join(", "),
-      }
-    : null;
+  const url = `${SITE_URL}/blog/${post.slug}`;
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    headline: post.title.slice(0, 110),
+    description: post.excerpt,
+    image: post.image || undefined,
+    author: BUSINESS_REF,
+    publisher: BUSINESS_REF,
+    datePublished: post.createdAt,
+    dateModified: post.updatedAt,
+    mainEntityOfPage: url,
+    keywords: post.tags.join(", ") || undefined,
+  };
 
-  const breadcrumbLd = blog
-    ? {
-        "@context": "https://schema.org",
-        "@type": "BreadcrumbList",
-        itemListElement: [
-          { "@type": "ListItem", position: 1, name: "Home", item: SITE_URL },
-          { "@type": "ListItem", position: 2, name: "Blog", item: `${SITE_URL}/blog` },
-          { "@type": "ListItem", position: 3, name: blog.title, item: `${SITE_URL}/blog/${id}` },
-        ],
-      }
-    : null;
+  const breadcrumbLd = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Home", item: SITE_URL },
+      { "@type": "ListItem", position: 2, name: "Blog", item: `${SITE_URL}/blog` },
+      { "@type": "ListItem", position: 3, name: post.title, item: url },
+    ],
+  };
 
   return (
     <>
-      {jsonLd && (
+      {post.status === "live" && (
         <script
           type="application/ld+json"
           // eslint-disable-next-line react/no-danger
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
       )}
-      {breadcrumbLd && (
-        <script
-          type="application/ld+json"
-          // eslint-disable-next-line react/no-danger
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd) }}
-        />
-      )}
-      {/* Pass server-fetched blog as initial data so the first HTML response
-          contains the full article content — critical for Google indexing.
-          The client component will still refresh data via its own API call. */}
-      <BlogDetailClient initialBlog={blog} />
+      <script
+        type="application/ld+json"
+        // eslint-disable-next-line react/no-danger
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd) }}
+      />
+      <BlogDetailClient
+        post={post}
+        related={RELATED_LINKS[post._id] ?? DEFAULT_RELATED_LINKS}
+      />
     </>
   );
 }

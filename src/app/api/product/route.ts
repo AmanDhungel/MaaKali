@@ -1,6 +1,8 @@
 import connectionDB from "@/connectDB/connectionDB";
 import Product from "@/models/Product";
 import mongoose from "mongoose";
+import { revalidatePath } from "next/cache";
+import { slugForNewProduct } from "@/lib/content";
 
 export async function GET() {
   connectionDB();
@@ -22,8 +24,11 @@ export async function POST(request: Request) {
     const product = new Product({
       id: new mongoose.Types.ObjectId().toString(),
       ...body,
+      slug: await slugForNewProduct(body),
     });
     await product.save();
+    // Refresh the cached product list, homepage and sitemap right away.
+    revalidatePath("/", "layout");
     return new Response(JSON.stringify(product), { status: 201 });
   } catch (error) {
     console.log(error);

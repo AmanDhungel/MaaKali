@@ -4,40 +4,30 @@ import ServicesTeaser from "../sections/ServicesTeaser";
 import ProductShowcase from "../components/Product";
 import AboutUsSection from "../sections/AboutUs";
 import ContactUsSection from "../sections/Contact";
-import { buildKeywords, CORE_KEYWORDS } from "@/lib/seo";
+import { pageMetadata } from "@/lib/seo";
+import { getListedProducts } from "@/lib/content";
 
-export const metadata: Metadata = {
-  // The root layout's title template does not apply to the root page itself,
-  // so the brand name has to be written out here.
-  title: {
-    absolute:
-      "Maa Kali Hardware | Hardware Store in Bhaktapur & Kathmandu Valley",
-  },
+// Rebuild at most hourly (admin edits also refresh it immediately), so the
+// featured products are in the server HTML with real links.
+export const revalidate = 3600;
+
+export const metadata: Metadata = pageMetadata({
+  // The root layout's title template does not apply to the root page itself.
+  title: "Maa Kali Hardware | Hardware Store in Bhaktapur & Kathmandu Valley",
+  absoluteTitle: true,
   description:
-    "Hardware store in Bhaktapur since 1998: 12,000+ genuine plumbing, electrical, paint & construction products, plus plumbers, electricians and home construction.",
-  keywords: buildKeywords(CORE_KEYWORDS, [
-    "hardware shop in Bhaktapur",
-    "hardware store near me Bhaktapur",
-    "plumber in Bhaktapur",
-    "electrician in Bhaktapur",
-    "construction company in Kathmandu Valley",
-  ]),
-  alternates: { canonical: "/" },
-  openGraph: {
-    title: "Best Hardware Store in Bhaktapur & Kathmandu Valley | Maa Kali Hardware",
-    description:
-      "12,000+ genuine hardware, plumbing, electrical and paint products, plus trusted plumber, electrician and construction services in Bhaktapur & the Kathmandu Valley.",
-    url: "/",
-  },
-};
+    "Family-run hardware store at Radhe Radhe, Bhaktapur since 1998: 12,000+ items in store, plus plumbers, electricians and home construction teams.",
+  path: "/",
+});
 
-export default function Home() {
+export default async function Home() {
+  const products = await getListedProducts();
   return (
     <>
       <HeroSection />
       <AboutUsSection />
       <ServicesTeaser />
-      <ProductShowcase />
+      <ProductShowcase products={products.slice(0, 8)} />
       <ContactUsSection />
     </>
   );

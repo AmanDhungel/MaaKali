@@ -1,92 +1,32 @@
 "use client";
 import { useState } from "react";
-import { Star, ShoppingCart, Check } from "react-feather";
-import { Loader2 } from "lucide-react";
-import { useParams } from "next/navigation";
+import { ShoppingCart, Check } from "react-feather";
 import { useProductStore } from "@/store/product.store";
 import { toast } from "react-toastify";
-import { GETSingleProduct, GETProducts } from "@/services/product.services";
 import Link from "next/link";
-
-// Shape mirrors RawProduct in app/product/[product]/page.tsx (plus fields
-// that the client uses but the server type omits)
-interface InitialProduct {
-  _id: string;
-  name: string;
-  category: string;
-  brand: string;
-  price: number | string;
-  image: string;
-  description?: string;
-  inStock?: string;
-  isProductNew?: string;
-  originalPrice?: number | string;
-  rating?: number | string;
-  features?: string | string[];
-  specifications?: string;
-}
+import type { PublicProduct } from "@/lib/content";
+import { BUSINESS } from "@/lib/seo";
 
 interface Props {
-  /** Pre-fetched from the server component — used immediately so the first
-   *  HTML response contains real content (critical for Google indexing). */
-  initialProduct?: InitialProduct | null;
+  /** Loaded on the server, so the first HTML response has the full content. */
+  product: PublicProduct;
+  related: PublicProduct[];
 }
 
-const ProductDetailClient = ({ initialProduct }: Props) => {
-  const params = useParams<{ product: string }>();
-  const productId = params?.product ?? "";
-  const { data: fetchedProduct, isLoading } = GETSingleProduct(productId);
-  const { data: allProducts } = GETProducts();
+const ProductDetailClient = ({ product, related }: Props) => {
   const addToCart = useProductStore((state) => state.addToCart);
-
   const [quantity, setQuantity] = useState(1);
   const [activeTab, setActiveTab] = useState<"description" | "specifications">(
     "description"
   );
 
-  // Use server-provided data immediately; switch to fresh API data once ready
-  const product = fetchedProduct ?? initialProduct;
-
-  // Only show spinner when there is no initial data to display
-  if (isLoading && !product) {
-    return (
-      <div className="bg-offwhite min-h-screen flex items-center justify-center">
-        <Loader2 className="animate-spin text-forest h-8 w-8" />
-      </div>
-    );
-  }
-
-  if (!product) {
-    return (
-      <div className="bg-offwhite min-h-screen flex items-center justify-center">
-        <p className="text-body-muted">Product not found.</p>
-      </div>
-    );
-  }
-
-  const features = !product.features
-    ? []
-    : Array.isArray(product.features)
-    ? (product.features as string[])
-    : String(product.features).split(",").map((f) => f.trim()).filter(Boolean);
-  const specifications = product.specifications
-    ? String(product.specifications)
-        .split(",")
-        .map((s) => {
-          const [name, value] = s.split(":").map((x) => x.trim());
-          return { name: name || s, value: value || "" };
-        })
-        .filter((s) => s.name)
-    : [];
-  const related = (allProducts || [])
-    .filter((p) => p._id !== product._id && p.category === product.category)
-    .slice(0, 4);
-  const ratingNum = Number(product.rating) || 0;
-
   return (
-    <div className="bg-offwhite min-h-screen">
+    <div className="bg-offwhite">
       <div className="border-b border-border-light px-[6vw] py-4">
-        <nav className="max-w-[1320px] mx-auto flex items-center gap-2 text-sm text-body-muted">
+        <nav
+          aria-label="Breadcrumb"
+          className="max-w-[1320px] mx-auto flex items-center gap-2 text-sm text-body-muted"
+        >
           <Link href="/" className="hover:text-forest">Home</Link>
           <span>/</span>
           <Link href="/product" className="hover:text-forest">Products</Link>
@@ -100,7 +40,7 @@ const ProductDetailClient = ({ initialProduct }: Props) => {
           <div className="bg-white border border-border-light aspect-square flex items-center justify-center overflow-hidden">
             <img
               src={product.image}
-              alt={product.name}
+              alt={product.displayName}
               className="w-full h-full object-cover"
             />
           </div>
@@ -116,23 +56,9 @@ const ProductDetailClient = ({ initialProduct }: Props) => {
             </span>
           </div>
 
-          <h1 className="text-[28px] md:text-[34px] font-black tracking-[-.01em] mb-3">
-            {product.name}
+          <h1 className="text-[28px] md:text-[34px] font-black tracking-[-.01em] mb-5">
+            {product.displayName}
           </h1>
-
-          <div className="flex items-center gap-2 mb-5">
-            <div className="flex">
-              {[...Array(5)].map((_, i) => (
-                <Star
-                  key={i}
-                  className={`h-4 w-4 ${
-                    i < Math.round(ratingNum) ? "text-forest fill-forest" : "text-border-light"
-                  }`}
-                />
-              ))}
-            </div>
-            <span className="text-sm text-body-muted">{product.rating}</span>
-          </div>
 
           <div className="mb-7">
             <div className="flex items-center gap-3">
@@ -148,11 +74,11 @@ const ProductDetailClient = ({ initialProduct }: Props) => {
             <p className="text-sm text-body-muted mt-1">Inclusive of all taxes</p>
           </div>
 
-          {features.length > 0 && (
+          {product.featureList.length > 0 && (
             <div className="mb-7">
-              <h3 className="text-base font-extrabold mb-3">Key Features</h3>
+              <h2 className="text-base font-extrabold mb-3">Key Features</h2>
               <ul className="space-y-2">
-                {features.map((feature, index) => (
+                {product.featureList.map((feature, index) => (
                   <li key={index} className="flex items-start gap-2">
                     <Check className="h-4 w-4 text-forest mt-1 shrink-0" />
                     <span className="text-body-muted text-sm">{feature}</span>
@@ -163,9 +89,10 @@ const ProductDetailClient = ({ initialProduct }: Props) => {
           )}
 
           <div className="mb-7">
-            <h3 className="text-base font-extrabold mb-2.5">Quantity</h3>
+            <h2 className="text-base font-extrabold mb-2.5">Quantity</h2>
             <div className="flex items-center border border-border-light w-32">
               <button
+                aria-label="Decrease quantity"
                 onClick={() => setQuantity(Math.max(1, quantity - 1))}
                 className="px-3 py-2 text-ink hover:bg-offwhite"
               >
@@ -173,6 +100,7 @@ const ProductDetailClient = ({ initialProduct }: Props) => {
               </button>
               <span className="flex-1 text-center">{quantity}</span>
               <button
+                aria-label="Increase quantity"
                 onClick={() => setQuantity(quantity + 1)}
                 className="px-3 py-2 text-ink hover:bg-offwhite"
               >
@@ -183,24 +111,7 @@ const ProductDetailClient = ({ initialProduct }: Props) => {
 
           <button
             onClick={() => {
-              addToCart({
-                _id: product._id,
-                image: product.image,
-                name: product.name,
-                category: product.category,
-                brand: product.brand,
-                price: String(product.price),
-                originalPrice:
-                  product.originalPrice != null ? String(product.originalPrice) : undefined,
-                rating: String(product.rating ?? "0"),
-                inStock: product.inStock ?? "true",
-                isProductNew: product.isProductNew ?? "false",
-                features: Array.isArray(product.features)
-                  ? product.features.join(",")
-                  : product.features ?? "",
-                description: product.description ?? "",
-                specifications: product.specifications ?? "",
-              });
+              addToCart(product);
               toast.success("Product added to cart!", {
                 position: "bottom-center",
                 autoClose: 1000,
@@ -235,7 +146,7 @@ const ProductDetailClient = ({ initialProduct }: Props) => {
           >
             Description
           </button>
-          {specifications.length > 0 && (
+          {product.specList.length > 0 && (
             <button
               onClick={() => setActiveTab("specifications")}
               className={`py-4 border-b-2 font-bold text-sm ${
@@ -249,15 +160,15 @@ const ProductDetailClient = ({ initialProduct }: Props) => {
 
         <div className="py-8">
           {activeTab === "description" && (
-            <div
-              className="prose max-w-none text-body-muted"
-              dangerouslySetInnerHTML={{ __html: product.description || "" }}
-            />
+            <p className="text-body-muted leading-relaxed whitespace-pre-line max-w-[760px]">
+              {product.description ||
+                `Call ${BUSINESS.telephoneDisplay} for details about ${product.displayName}.`}
+            </p>
           )}
-          {activeTab === "specifications" && specifications.length > 0 && (
+          {activeTab === "specifications" && product.specList.length > 0 && (
             <table className="min-w-full divide-y divide-border-light">
               <tbody className="divide-y divide-border-light">
-                {specifications.map((spec, index) => (
+                {product.specList.map((spec, index) => (
                   <tr key={index}>
                     <td className="py-3 pr-6 text-sm font-bold text-ink w-1/3">{spec.name}</td>
                     <td className="py-3 text-sm text-body-muted">{spec.value}</td>
@@ -276,11 +187,16 @@ const ProductDetailClient = ({ initialProduct }: Props) => {
             {related.map((item) => (
               <Link
                 key={item._id}
-                href={`/product/${item._id}`}
+                href={`/product/${item.slug}`}
                 className="bg-white border border-border-light hover:-translate-y-1 transition-transform"
               >
                 <div className="aspect-square bg-[#EEF4EF] flex items-center justify-center overflow-hidden">
-                  <img src={item.image} alt={item.name} className="w-full h-full object-cover" />
+                  <img
+                    src={item.image}
+                    alt={item.displayName}
+                    loading="lazy"
+                    className="w-full h-full object-cover"
+                  />
                 </div>
                 <div className="p-4">
                   <h3 className="font-bold text-sm mb-2 line-clamp-2">{item.name}</h3>

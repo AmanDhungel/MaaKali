@@ -3,6 +3,7 @@ import Reveal from "@/components/Reveal";
 import Eyebrow from "@/components/Eyebrow";
 import { whyFeatures } from "@/data/services";
 import Link from "next/link";
+import { BUSINESS } from "@/lib/seo";
 
 const AboutUsSection = () => {
   return (
@@ -12,10 +13,10 @@ const AboutUsSection = () => {
           <div className="relative aspect-[4/5] overflow-hidden border border-border-light">
             <Image
               src="/store.png"
-              alt="Maa Kali Hardware Store in Bhaktapur - Best hardware shop in Kathmandu Valley"
-              className="w-full h-full object-cover"
-              width={2000}
-              height={2000}
+              alt="Maa Kali Hardware storefront at Radhe Radhe, Bhaktapur"
+              className="object-cover"
+              fill
+              sizes="(min-width: 1024px) 50vw, 100vw"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-ink/70 to-transparent flex items-end p-6">
               <span className="text-white text-lg font-medium">
@@ -34,20 +35,18 @@ const AboutUsSection = () => {
         <div>
           <Eyebrow index="03" label="ABOUT US" />
           <h2 className="font-black tracking-[-.02em] leading-[1.06] mb-5 text-[clamp(28px,3.4vw,42px)]">
-            The best hardware shop in Bhaktapur — since 1998.
+            Bhaktapur's family-run hardware store — since 1998.
           </h2>
           <p className="text-body-muted leading-[1.7] mb-4 text-[15.5px]">
-            Established in Bhaktapur,{" "}
-            <strong className="text-ink">Maa Kali Hardware</strong> has grown to
-            become one of the best hardware shops in the Kathmandu Valley,
-            providing top-quality construction materials and tools to both
-            professionals and homeowners.
+            Established in Bhaktapur in 1998,{" "}
+            <strong className="text-ink">Maa Kali Hardware</strong> (National
+            Home Decor online) supplies construction materials, fittings and
+            tools to homeowners and builders across the Kathmandu Valley.
           </p>
           <p className="text-body-muted leading-[1.7] mb-7 text-[15.5px]">
-            As your trusted hardware store near you in Bhaktapur, we offer an
-            extensive range of products including plumbing supplies, electrical
-            equipment, paints, tools, and all essential construction materials
-            in Nepal — backed by honest advice and fair prices.
+            Our store at Radhe Radhe stocks plumbing supplies, electrical
+            items, paints, tools, tiles and building materials, backed by
+            honest advice and fair prices.
           </p>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-9 gap-y-7 mb-9">
@@ -64,15 +63,15 @@ const AboutUsSection = () => {
           <div className="flex flex-wrap gap-3.5">
             <Link
               target="_blank"
-              href="https://maps.app.goo.gl/P2vyKJctPfcETxL96"
+              href={BUSINESS.mapUrl}
               className="bg-ink hover:bg-forest text-white font-bold px-7 py-[15px] transition-colors">
               Visit Our Store →
             </Link>
-            <a
-              href="#contact"
+            <Link
+              href="/about"
               className="border border-ink/20 hover:border-forest font-bold px-7 py-[15px] transition-colors">
-              Contact Us
-            </a>
+              Our Story
+            </Link>
           </div>
         </div>
       </div>

@@ -107,7 +107,7 @@ const HeroSection = () => {
             <div>
               <div className="text-[30px] font-black">12k+</div>
               <div className="font-accent text-[11px] tracking-[.1em] text-white/50 mt-0.5">
-                PRODUCTS
+                ITEMS IN STORE
               </div>
             </div>
             <div>
@@ -127,13 +127,15 @@ const HeroSection = () => {
             <span className="absolute top-3.5 left-3.5 font-accent text-[10px] tracking-[.14em] text-white/40">
               FIG.01 — MAA KALI HARDWARE, BHAKTAPUR
             </span> */}
+            {/* This column is hidden below lg, so phones get the smallest
+                file (1px slot) instead of a 3840px image they never show. */}
             <Image
-              src={"/storeupfront.png"}
-              className="object-cover w-full h-full"
+              src="/storeupfront.png"
+              className="object-cover"
               priority
-              alt="Maa Kali Hardware storefront – best hardware store in Bhaktapur, Kathmandu Valley"
-              width={4000}
-              height={4000}
+              fill
+              sizes="(min-width: 1024px) 480px, 1px"
+              alt="Taps, showers and door handles on display inside Maa Kali Hardware, Bhaktapur"
             />
           </div>
           <div
