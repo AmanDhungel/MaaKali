@@ -1,82 +1,60 @@
 import { NextRequest, NextResponse } from "next/server";
-import { cookies } from "next/headers";
-import { jwtVerify } from "jose";
+import {
+  ACCESS_COOKIE,
+  ACCESS_TTL_SECONDS,
+  REFRESH_COOKIE,
+  checkSession,
+  sessionCookieOptions,
+} from "@/lib/auth";
+
+/**
+ * Which requests need a signed-in admin:
+ * - every /admin page
+ * - creating, editing or deleting products and blog posts (reads stay public)
+ * - reading, updating or deleting contact-form messages (sending one stays public)
+ */
+function needsAdmin(req: NextRequest): boolean {
+  const { pathname } = req.nextUrl;
+  const method = req.method.toUpperCase();
+  const isRead = method === "GET" || method === "HEAD";
+
+  if (pathname === "/admin" || pathname.startsWith("/admin/")) return true;
+  if (/^\/api\/(product|blog)(\/|$)/.test(pathname)) return !isRead;
+  if (pathname === "/api/contact") return method !== "POST";
+  if (pathname.startsWith("/api/contact/")) return true;
+  return false;
+}
 
 export async function middleware(req: NextRequest) {
-  const cookieStore = await cookies();
-  let accessToken = cookieStore.get("accessToken")?.value;
-  const refreshToken = cookieStore.get("refreshToken")?.value;
+  if (!needsAdmin(req)) return NextResponse.next();
 
-  try {
-    if (!accessToken || !refreshToken) {
-      cookieStore.delete("accessToken");
-      cookieStore.delete("refreshToken");
+  const session = await checkSession((name) => req.cookies.get(name)?.value);
 
-      return NextResponse.redirect(new URL("/login", req.url));
+  if (!session.ok) {
+    if (req.nextUrl.pathname.startsWith("/api/")) {
+      return NextResponse.json(
+        { message: "Unauthorized", error: "Please log in again." },
+        { status: 401 }
+      );
     }
-
-    if (accessToken) {
-      try {
-        const { payload } = await jwtVerify(
-          accessToken,
-          new TextEncoder().encode(process.env.NEXT_ACCESS_TOKEN_SECRET!)
-        );
-        const expiresIn = payload.exp && payload.exp * 1000 - Date.now();
-        console.log("payload", expiresIn, 1 * 60 * 1000);
-        if (expiresIn && expiresIn < 1 * 60 * 1000) {
-          const refreshResponse = await fetch(
-            new URL("/api/refresh", req.url),
-            {
-              method: "POST",
-              headers: {
-                "Content-Type": "application/json",
-                Cookie: req.headers.get("Cookie") || "",
-              },
-              body: JSON.stringify({ refreshToken }),
-            }
-          );
-          const { accessToken: newAccessToken, expiresIn } =
-            await refreshResponse.json();
-
-          const response = NextResponse.next();
-          response.cookies.set({
-            name: "accessToken",
-            value: newAccessToken,
-            httpOnly: true,
-            secure: process.env.NODE_ENV === "production",
-            sameSite: "strict",
-            path: "/",
-            maxAge: expiresIn || 15 * 60,
-          });
-
-          if (!refreshResponse.ok) {
-            throw new Error("Refresh failed");
-          }
-
-          return response;
-        } else {
-          return NextResponse.next();
-        }
-      } catch (accessTokenError: any) {
-        if (accessTokenError?.code !== "ERR_JWT_EXPIRED" || !refreshToken) {
-          throw accessTokenError;
-        }
-        console.log("Access token expired, refreshing...");
-      }
-    }
-
-    return NextResponse.next();
-  } catch (error) {
-    console.error("Authentication error:", error);
-
     const response = NextResponse.redirect(new URL("/login", req.url));
-    response.cookies.delete("accessToken");
-    response.cookies.delete("refreshToken");
-
+    response.cookies.delete(ACCESS_COOKIE);
+    response.cookies.delete(REFRESH_COOKIE);
     return response;
   }
+
+  const response = NextResponse.next();
+  // Signed in with only the refresh token: hand out a fresh access token.
+  if (session.refreshedAccessToken) {
+    response.cookies.set(
+      ACCESS_COOKIE,
+      session.refreshedAccessToken,
+      sessionCookieOptions(ACCESS_TTL_SECONDS)
+    );
+  }
+  return response;
 }
 
 export const config = {
-  matcher: ["/admin/:path*"],
+  matcher: ["/admin/:path*", "/api/product/:path*", "/api/blog/:path*", "/api/contact/:path*"],
 };

@@ -5,7 +5,6 @@ import { Menu, X, ShoppingCart } from "react-feather";
 import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
 import { Button } from "./ui/button";
-import Cookies from "js-cookie";
 import MarqueeBar from "./MarqueeBar";
 
 const Navbar = () => {
@@ -44,10 +43,14 @@ const Navbar = () => {
     setIsOpen(false);
   }, [pathname]);
 
-  const handleLogout = () => {
-    Cookies.remove("accessToken");
-    Cookies.remove("refreshToken");
-    router.refresh();
+  // Session cookies are httpOnly, so the server has to clear them.
+  const handleLogout = async () => {
+    try {
+      await fetch("/api/logout", { method: "POST" });
+    } finally {
+      router.push("/login");
+      router.refresh();
+    }
   };
 
   return (

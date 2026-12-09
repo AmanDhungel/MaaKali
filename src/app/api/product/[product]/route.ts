@@ -1,4 +1,5 @@
 import connectionDB from "@/connectDB/connectionDB";
+import { requireAdmin } from "@/lib/auth";
 import Product from "@/models/Product";
 import { NextRequest } from "next/server";
 import { revalidatePath } from "next/cache";
@@ -30,6 +31,8 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ product: string }> }
 ) {
+  const denied = await requireAdmin();
+  if (denied) return denied;
   const { product } = await params;
   try {
     await connectionDB();
@@ -54,6 +57,8 @@ export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ product: string }> }
 ) {
+  const denied = await requireAdmin();
+  if (denied) return denied;
   const { product } = await params;
   const body = await request.json();
   const {

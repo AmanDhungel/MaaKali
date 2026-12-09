@@ -1,4 +1,5 @@
 import connectionDB from "@/connectDB/connectionDB";
+import { requireAdmin } from "@/lib/auth";
 import Contact from "@/models/Contact";
 import { NextResponse } from "next/server";
 
@@ -6,6 +7,8 @@ export async function DELETE(
   req: Request,
   { params }: { params: Promise<{ contact: string }> }
 ) {
+  const denied = await requireAdmin();
+  if (denied) return denied;
   await connectionDB();
   const { contact } = await params;
   try {
@@ -28,6 +31,8 @@ export async function PATCH(
   req: Request,
   { params }: { params: Promise<{ contact: string }> }
 ) {
+  const denied = await requireAdmin();
+  if (denied) return denied;
   await connectionDB();
   const { contact } = await params;
   const body = await req.json();

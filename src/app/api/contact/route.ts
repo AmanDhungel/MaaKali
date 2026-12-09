@@ -1,8 +1,11 @@
 import connectionDB from "@/connectDB/connectionDB";
+import { requireAdmin } from "@/lib/auth";
 import Contact from "@/models/Contact";
 import { NextResponse } from "next/server";
 
 export async function GET() {
+  const denied = await requireAdmin();
+  if (denied) return denied;
   await connectionDB();
   try {
     const res = await Contact.find();

@@ -1,4 +1,5 @@
 import connectionDB from "@/connectDB/connectionDB";
+import { requireAdmin } from "@/lib/auth";
 import Product from "@/models/Product";
 import mongoose from "mongoose";
 import { revalidatePath } from "next/cache";
@@ -17,6 +18,8 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  const denied = await requireAdmin();
+  if (denied) return denied;
   await connectionDB();
   const body = await request.json();
 

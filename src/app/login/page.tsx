@@ -48,13 +48,7 @@ const LoginForm = () => {
         theme: "colored",
       });
 
-      if (response.data.accessToken) {
-        document.cookie = `accessToken=${response.data.accessToken}; path=/; max-age=3600; secure; samesite=strict`;
-      }
-      if (response.data.refreshToken) {
-        document.cookie = `refreshToken=${response.data.refreshToken}; path=/; max-age=3600; secure; samesite=strict`;
-      }
-
+      // The server sets the session cookies (httpOnly) on this response.
       if (response.data.status === 200) {
         router.push("/admin/blog");
         setIsLoading(false);

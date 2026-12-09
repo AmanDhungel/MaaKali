@@ -1,4 +1,5 @@
 import { NextRequest } from "next/server";
+import { requireAdmin } from "@/lib/auth";
 import connectionDB from "@/connectDB/connectionDB.js";
 import Blog from "@/models/Blog";
 import { revalidatePath } from "next/cache";
@@ -18,6 +19,8 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  const denied = await requireAdmin();
+  if (denied) return denied;
   await connectionDB();
   const body = await req.json();
   try {
