@@ -12,6 +12,6 @@
 - [About](https://nationalhomedecor.com.np/about): the store's history, what it stocks, address and hours
 - [Contact](https://nationalhomedecor.com.np/contact): directions, phone numbers and contact form
 - [Home services](https://nationalhomedecor.com.np/services): 22 services, from house construction to plumbing and electrical work
-- [How to order](https://nationalhomedecor.com.np/how-to-order): ordering in store, by phone, or online with eSewa; delivery
-- [Products](https://nationalhomedecor.com.np/product): products available to order online
+- [How to order](https://nationalhomedecor.com.np/how-to-order): ordering in store, by phone or by message; delivery
+- [Products](https://nationalhomedecor.com.np/product): a selection of the products sold in store
 - [Guides](https://nationalhomedecor.com.np/blog): home building and repair guides

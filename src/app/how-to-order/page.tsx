@@ -4,9 +4,9 @@ import PageHero from "@/components/PageHero";
 import { BUSINESS, HOURS, pageMetadata, SITE_NAME } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
-  title: "How to Order Hardware Online & Delivery",
+  title: "How to Order Hardware & Delivery",
   description:
-    "Order hardware from Maa Kali Hardware, Bhaktapur: visit the store, call to check stock, or add products to your cart and pay online with eSewa.",
+    "Order hardware from Maa Kali Hardware, Bhaktapur: visit the store, or call or send a message to check stock, get a quote and arrange delivery.",
   path: "/how-to-order",
 });
 
@@ -38,15 +38,19 @@ const steps = [
     ),
   },
   {
-    title: "Order online and pay with eSewa",
+    title: "Choose online, then message us",
     body: (
       <>
-        Add items from our{" "}
+        Browse our{" "}
         <Link href="/product" className="text-forest font-semibold underline">
-          online products
+          products
         </Link>{" "}
-        to your cart and pay securely with eSewa at checkout. Then call us so we can confirm
-        your order and arrange pickup or delivery.
+        and send us the list through the{" "}
+        <Link href="/contact" className="text-forest font-semibold underline">
+          contact form
+        </Link>{" "}
+        or by phone. We will confirm the price, stock and how to pay, and arrange pickup or
+        delivery. Online payment on the website is not available yet.
       </>
     ),
   },
@@ -69,7 +73,7 @@ export default function HowToOrderPage() {
   return (
     <>
       <PageHero eyebrow="ORDERING" title="How to order hardware from Maa Kali Hardware">
-        Shop in person, by phone or online. However you order, you get the same genuine
+        Shop in person or order by phone or message. Either way, you get the same genuine
         products and advice from our Bhaktapur store.
       </PageHero>
 

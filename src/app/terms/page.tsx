@@ -35,8 +35,8 @@ export default function TermsPage() {
 
           <h2>Orders and payment</h2>
           <p>
-            Online payments are made through eSewa. After paying, contact us so we can confirm
-            your order and arrange pickup or delivery. See{" "}
+            Online payment is not available yet. Orders are placed in our store or by phone,
+            and we confirm the price, stock and how to pay when you order. See{" "}
             <Link href="/how-to-order">how to order</Link>. We may decline or cancel an order,
             for example if an item is out of stock; if you have already paid, we will refund
             you.

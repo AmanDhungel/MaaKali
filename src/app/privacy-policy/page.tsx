@@ -5,7 +5,7 @@ import { BUSINESS, pageMetadata, SITE_NAME } from "@/lib/seo";
 export const metadata: Metadata = pageMetadata({
   title: "Privacy Policy",
   description:
-    "How Maa Kali Hardware handles the information you share through nationalhomedecor.com.np, including contact messages and eSewa payments.",
+    "How Maa Kali Hardware handles the information you share through nationalhomedecor.com.np, such as the messages you send through our contact form.",
   path: "/privacy-policy",
 });
 
@@ -33,9 +33,8 @@ export default function PrivacyPolicyPage() {
 
           <h2>Payments</h2>
           <p>
-            Online payments are processed by eSewa. You enter your payment details on eSewa, not
-            on this website, so we never see or store your eSewa login or card details. We
-            receive the payment amount and a transaction reference.
+            This website does not take payments yet. If we add online payment, we will update
+            this policy before it goes live.
           </p>
 
           <h2>Cookies and storage</h2>
@@ -49,8 +48,8 @@ export default function PrivacyPolicyPage() {
           <h2>Sharing</h2>
           <p>
             We do not sell or rent your information. It is shared only with the services that
-            run this website (hosting, image storage and the database) and with eSewa when you
-            pay, or when the law requires it.
+            run this website (hosting, image storage and the database), or when the law
+            requires it.
           </p>
 
           <h2>Keeping and deleting your information</h2>

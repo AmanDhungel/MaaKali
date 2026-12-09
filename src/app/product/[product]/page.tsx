@@ -34,7 +34,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const price = Number(product.price).toLocaleString();
   return pageMetadata({
     title: `${product.displayName} Price in Nepal`,
-    description: `${product.displayName} price in Nepal: Rs. ${price}. Buy at ${SITE_NAME}, Radhe Radhe, Bhaktapur. Call to check stock, or order online and pay with eSewa.`,
+    description: `${product.displayName} price in Nepal: Rs. ${price}. Buy at ${SITE_NAME}, Radhe Radhe, Bhaktapur. Call to check stock or order by phone.`,
     path: `/product/${product.slug}`,
     images: [product.image],
     // Placeholder records stay reachable but out of Google until fixed.
@@ -121,7 +121,7 @@ export default async function SingleProductPage({ params }: Params) {
             <a href={`tel:${BUSINESS.mobile}`} className="text-forest font-semibold">
               {BUSINESS.mobileDisplay}
             </a>{" "}
-            to confirm before you visit, or add it to your cart and pay online with eSewa.
+            to check stock before you visit or to order by phone.
           </p>
           <p className="text-body-muted leading-relaxed mb-6">
             Store hours: {HOURS.lines.join(" · ")}.

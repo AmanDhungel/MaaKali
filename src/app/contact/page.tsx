@@ -83,7 +83,7 @@ export default function ContactPage() {
               </ul>
             </div>
             <p className="text-body-muted text-[15px]">
-              Ordering online or need delivery? See{" "}
+              Placing an order or need delivery? See{" "}
               <Link href="/how-to-order" className="text-forest font-semibold underline">
                 how to order
               </Link>

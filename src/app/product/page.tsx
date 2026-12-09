@@ -38,7 +38,7 @@ export default async function ProductPage() {
             Hardware, plumbing, electrical &amp; paint products in Bhaktapur
           </h1>
           <p className="text-white/72 max-w-[680px] text-[17px] leading-relaxed">
-            Browse products you can order online, or visit our store at{" "}
+            Browse a selection of our products, or visit our store at{" "}
             {BUSINESS.addressLine.replace(", Nepal", "")}, where we keep 12,000+ items. Call{" "}
             <a href={`tel:${BUSINESS.telephone}`} className="text-mint font-semibold">
               {BUSINESS.telephoneDisplay}
