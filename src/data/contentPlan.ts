@@ -53,6 +53,31 @@ export const RELATED_LINKS: Record<string, { href: string; label: string }[]> = 
     { href: "/how-to-order", label: "How to order & delivery" },
     { href: "/about", label: "About Maa Kali Hardware" },
   ],
+  // Hardware for Bhaktapur Homes: Newari Houses vs New RCC Builds
+  "6a928c726c3a59ce77374384": [
+    { href: "/services/renovation", label: "Renovating an older house" },
+    { href: "/services/repairing", label: "Repairs to walls, doors and fittings" },
+  ],
+  // How to Tell Genuine Hardware From Fakes
+  "6a939bc7ef929f66f67cd846": [
+    { href: "/product", label: "Browse genuine products" },
+    { href: "/services/electrical-work", label: "Safe electrical installation" },
+  ],
+  // Hardware Spares Every Nepali Home Should Keep
+  "6a929e7512ceeb6902ede080": [
+    { href: "/services/repairing", label: "Home repair service" },
+    { href: "/services/plumbing-solutions", label: "Plumbing repairs" },
+  ],
+  // Pipes and Fittings 101
+  "6a9a213b7c3ccd4d5f14ec93": [
+    { href: "/services/plumbing-solutions", label: "Plumbing installation & repair" },
+    { href: "/services/waterproofing", label: "Bathroom & roof waterproofing" },
+  ],
+  // Interior Design Ideas for Small and Large Homes in Nepal
+  "6a9e2daf215edfc18137a8f4": [
+    { href: "/services/interior-designing", label: "Interior design service" },
+    { href: "/services/modular-kitchen", label: "Modular kitchens" },
+  ],
   // Hardware Near Me
   "6a87f2e2f7183205aafb3066": [
     { href: "/contact", label: "Directions, phone & opening hours" },
