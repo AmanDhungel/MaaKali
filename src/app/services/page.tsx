@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { services } from "@/data/services";
-import Reveal from "@/components/Reveal";
+import { SERVICE_GROUPS, serviceDetails, servicesOfKind } from "@/data/serviceDetails";
 import { pageMetadata, SITE_URL } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
@@ -51,33 +50,46 @@ export default function ServicesPage() {
         </div>
       </section>
 
-      <section className="bg-offwhite px-[6vw] pt-16 pb-[110px]">
-        <div className="max-w-[1320px] mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-px bg-border-light border border-border-light">
-          {services.map((s, i) => (
-            <Reveal key={s.id} index={i % 8} as="div" className="bg-white">
-              <Link
-                href={`/services/${s.id}`}
-                className="block p-7 h-full hover:bg-ink group transition-colors"
-              >
-                <div className="flex items-center justify-between mb-5">
-                  <span className="font-accent text-[13px] text-forest group-hover:text-mint">
-                    {s.num}
-                  </span>
-                  <span className="w-11 h-11 bg-[#EEF4EF] group-hover:bg-white/10 flex items-center justify-center text-xl">
-                    {s.icon}
-                  </span>
+      {/* Grouped by stage of the project, so visitors find the right
+          service faster than in one long grid. */}
+      <div className="bg-offwhite px-[6vw] pt-16 pb-[110px]">
+        <div className="max-w-[1320px] mx-auto space-y-16">
+          {SERVICE_GROUPS.map((group, gi) => (
+            <section key={group.kind} aria-labelledby={`group-${group.kind}`}>
+              <div className="flex flex-wrap items-end justify-between gap-3 mb-6 border-b border-border-light pb-4">
+                <div>
+                  <div className="font-accent text-xs tracking-[.16em] text-forest mb-1.5">
+                    {String(gi + 1).padStart(2, "0")}
+                  </div>
+                  <h2 id={`group-${group.kind}`} className="text-[26px] md:text-[30px] font-black leading-tight">
+                    {group.title}
+                  </h2>
                 </div>
-                <h3 className="text-[19px] font-extrabold mb-2 tracking-[-.01em] group-hover:text-white">
-                  {s.name}
-                </h3>
-                <p className="text-[14px] leading-relaxed text-body-muted group-hover:text-white/70">
-                  {s.desc}
-                </p>
-              </Link>
-            </Reveal>
+                <p className="text-body-muted max-w-[460px] text-[15px]">{group.intro}</p>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {servicesOfKind(group.kind).map((s) => (
+                  <Link
+                      key={s.id}
+                      href={`/services/${s.id}`}
+                      className="flex gap-4 h-full bg-white border border-border-light hover:border-forest p-6 transition-colors"
+                    >
+                      <span className="text-[28px] shrink-0" aria-hidden="true">
+                        {s.icon}
+                      </span>
+                      <span>
+                        <span className="block text-[18px] font-extrabold mb-1.5">{s.name}</span>
+                        <span className="block text-[14px] leading-relaxed text-body-muted">
+                          {serviceDetails[s.id].lead}
+                        </span>
+                      </span>
+                    </Link>
+                ))}
+              </div>
+            </section>
           ))}
         </div>
-      </section>
+      </div>
     </div>
   );
 }
