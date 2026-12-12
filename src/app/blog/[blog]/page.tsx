@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import BlogDetailClient from "@/components/blog/BlogDetailClient";
 import { pageMetadata, SITE_URL } from "@/lib/seo";
-import { getPostByParam } from "@/lib/content";
+import { getLivePosts, getPostByParam } from "@/lib/content";
 import { BUSINESS_REF } from "@/components/StructuredData";
 import { DEFAULT_RELATED_LINKS, RELATED_LINKS } from "@/data/contentPlan";
 
@@ -47,6 +47,15 @@ export default async function SingleBlogPage({ params }: Params) {
   // Old /blog/<database id> links move permanently to the readable URL.
   if (isLegacyIdUrl) permanentRedirect(`/blog/${post.slug}`);
 
+  // Other live guides, those sharing a tag with this post first.
+  const tags = new Set(post.tags.map((t) => t.toLowerCase()));
+  const morePosts = (await getLivePosts())
+    .filter((p) => p._id !== post._id)
+    .map((p) => ({ p, shared: p.tags.filter((t) => tags.has(t.toLowerCase())).length }))
+    .sort((a, b) => b.shared - a.shared || b.p.createdAt.localeCompare(a.p.createdAt))
+    .slice(0, 3)
+    .map(({ p }) => p);
+
   const url = `${SITE_URL}/blog/${post.slug}`;
   const jsonLd = {
     "@context": "https://schema.org",
@@ -89,6 +98,7 @@ export default async function SingleBlogPage({ params }: Params) {
       <BlogDetailClient
         post={post}
         related={RELATED_LINKS[post._id] ?? DEFAULT_RELATED_LINKS}
+        morePosts={morePosts}
       />
     </>
   );

@@ -123,6 +123,26 @@ export function cleanPostHtml(html: string): string {
   return out.trim();
 }
 
+export interface TocEntry {
+  id: string;
+  text: string;
+}
+
+/** Give every <h2> an id and return them as a table of contents. */
+export function addHeadingIds(html: string): { html: string; toc: TocEntry[] } {
+  const toc: TocEntry[] = [];
+  const used = new Set<string>();
+  const out = html.replace(/<h2>([\s\S]*?)<\/h2>/gi, (_m, inner: string) => {
+    const text = plainText(inner).replace(/^[^\p{L}\p{N}]+/u, "").trim();
+    let id = slugify(text, 50) || `section-${toc.length + 1}`;
+    for (let n = 2; used.has(id); n++) id = `${slugify(text, 50)}-${n}`;
+    used.add(id);
+    toc.push({ id, text });
+    return `<h2 id="${id}">${inner}</h2>`;
+  });
+  return { html: out, toc };
+}
+
 /* ---------------------------------------------------------------- products */
 
 const GENERIC_BRANDS = new Set(["local", "n/a", "na", "none", "-", "generic", "other"]);
@@ -284,7 +304,10 @@ export interface PublicPost {
   createdAt: string;
   updatedAt: string;
   html: string;
+  /** H2 headings of the article, for the table of contents. */
+  toc: TocEntry[];
   words: number;
+  readingMinutes: number;
   /** live: listed + indexed. noindex: online but kept out of Google.
    *  draft: a writing brief, not shown. redirect: merged into redirectTo. */
   status: PostStatus;
@@ -336,6 +359,8 @@ export const getPosts = cache(async (): Promise<PublicPost[]> => {
           ? "noindex"
           : "live";
         const created = d.createdAt ? new Date(d.createdAt).toISOString() : idTime(id);
+        const words = wordCount(text);
+        const { html, toc } = addHeadingIds(cleanPostHtml(d.description ?? ""));
         return {
           _id: id,
           slug: byId.get(id)!,
@@ -345,8 +370,11 @@ export const getPosts = cache(async (): Promise<PublicPost[]> => {
           tags: d.tags ?? [],
           createdAt: created,
           updatedAt: d.updatedAt ? new Date(d.updatedAt).toISOString() : created,
-          html: cleanPostHtml(d.description ?? ""),
-          words: wordCount(text),
+          html,
+          toc,
+          words,
+          // ~200 words a minute for practical, skimmable reading.
+          readingMinutes: Math.max(1, Math.round(words / 200)),
           status,
           redirectTo,
         };

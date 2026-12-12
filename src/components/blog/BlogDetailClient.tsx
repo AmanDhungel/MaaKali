@@ -1,122 +1,170 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Calendar, User, ArrowLeft, Facebook, Twitter } from "react-feather";
-import { SITE_NAME, SITE_URL } from "@/lib/seo";
+import { ArrowLeft, Clock, Facebook, Twitter } from "react-feather";
+import { BUSINESS, SITE_NAME, SITE_URL } from "@/lib/seo";
 import type { PublicPost } from "@/lib/content";
 
 interface Props {
   post: PublicPost;
+  /** Service and page links that match this post's topic. */
   related: { href: string; label: string }[];
+  /** Other live guides to read next. */
+  morePosts: PublicPost[];
+}
+
+const formatDate = (iso: string) =>
+  new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric" }).format(
+    new Date(iso)
+  );
+
+/** Shown beside long guides and under short ones. */
+function HelpCard({ related }: { related: Props["related"] }) {
+  return (
+    <div className="bg-ink text-white p-6">
+      <div className="font-accent text-[11px] tracking-[.14em] text-mint mb-2">NEED IT DONE?</div>
+      <p className="font-extrabold text-[18px] leading-snug mb-4">
+        Our Bhaktapur team can supply the materials and do the work.
+      </p>
+      <ul className="space-y-2 mb-5">
+        {related.map((r) => (
+          <li key={r.href}>
+            <Link href={r.href} className="text-mint hover:underline font-semibold text-[15px]">
+              {r.label} →
+            </Link>
+          </li>
+        ))}
+      </ul>
+      <a
+        href={`tel:${BUSINESS.telephone}`}
+        className="block text-center bg-forest hover:bg-mint hover:text-ink font-bold py-3 transition-colors"
+      >
+        Call {BUSINESS.telephoneDisplay}
+      </a>
+    </div>
+  );
 }
 
 /**
- * Server-rendered article. Posts flagged as "draft" (a writing brief that
- * was published by mistake) show a short notice instead of the brief.
+ * Server-rendered article. Long guides (3+ sections) get a sticky table of
+ * contents; short posts stay single-column. Posts flagged as "draft" (a
+ * writing brief published by mistake) show a short notice instead.
  */
-const BlogDetailClient = ({ post, related }: Props) => {
+const BlogDetailClient = ({ post, related, morePosts }: Props) => {
   const shareUrl = `${SITE_URL}/blog/${post.slug}`;
   const isDraft = post.status === "draft";
+  const isGuide = !isDraft && post.toc.length >= 3;
+  const updated =
+    new Date(post.updatedAt).getTime() - new Date(post.createdAt).getTime() > 86_400_000;
+
+  const article = isDraft ? (
+    <p className="text-body-muted text-lg leading-relaxed">
+      We&apos;re rewriting this guide. In the meantime, browse our other{" "}
+      <Link href="/blog" className="text-forest font-semibold underline">
+        guides
+      </Link>{" "}
+      or{" "}
+      <Link href="/contact" className="text-forest font-semibold underline">
+        ask us directly
+      </Link>
+      .
+    </p>
+  ) : (
+    <article className="prose max-w-none">
+      <div dangerouslySetInnerHTML={{ __html: post.html }} />
+    </article>
+  );
 
   return (
     <div className="bg-offwhite min-h-screen">
-      <div className="border-b border-border-light px-[6vw] py-4">
-        <div className="max-w-[820px] mx-auto">
+      <div className="border-b border-border-light px-[6vw] py-4 bg-white">
+        <div className="max-w-[1100px] mx-auto">
           <Link
             href="/blog"
             className="inline-flex items-center text-forest hover:text-mint font-semibold text-sm transition-colors"
           >
             <ArrowLeft className="h-4 w-4 mr-1.5" />
-            Back to Blog
+            All guides
           </Link>
         </div>
       </div>
 
-      <main className="max-w-[820px] mx-auto px-[6vw] py-14">
-        <header className="mb-9">
+      <main className={`mx-auto px-[6vw] py-14 ${isGuide ? "max-w-[1100px]" : "max-w-[820px]"}`}>
+        <header className={`mb-10 ${isGuide ? "max-w-[820px]" : ""}`}>
           <span className="inline-block font-accent text-[11px] tracking-[.12em] text-forest border border-forest/40 px-3 py-1.5 mb-5">
-            MAA KALI HARDWARE
+            {isGuide ? "GUIDE" : "TIPS"}
           </span>
-          <h1 className="text-[32px] md:text-[44px] font-black tracking-[-.02em] leading-[1.05] mb-5">
+          <h1 className="text-[32px] md:text-[46px] font-black tracking-[-.02em] leading-[1.05] mb-5">
             {post.title}
           </h1>
-
-          <div className="flex flex-wrap items-center gap-5 font-accent text-xs tracking-[.05em] text-body-muted mb-8">
-            <span className="flex items-center">
-              <User className="h-3.5 w-3.5 mr-2" />
-              <Link href="/about" className="hover:text-forest">
+          {post.excerpt && !isDraft && (
+            <p className="text-[18px] text-body-muted leading-relaxed mb-6">{post.excerpt}</p>
+          )}
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-body-muted">
+            <span>
+              By{" "}
+              <Link href="/about" className="text-ink font-semibold hover:text-forest">
                 {SITE_NAME}
               </Link>
             </span>
-            <span className="flex items-center">
-              <Calendar className="h-3.5 w-3.5 mr-2" />
-              <time dateTime={post.createdAt}>{new Date(post.createdAt).toDateString()}</time>
-            </span>
+            <time dateTime={post.createdAt}>{formatDate(post.createdAt)}</time>
+            {updated && <span>Updated {formatDate(post.updatedAt)}</span>}
+            {!isDraft && (
+              <span className="inline-flex items-center gap-1.5">
+                <Clock className="h-3.5 w-3.5" />
+                {post.readingMinutes} min read
+              </span>
+            )}
           </div>
-
-          {post.image && !isDraft && (
-            <div className="border border-border-light overflow-hidden mb-8">
-              <Image
-                width={820}
-                height={460}
-                src={post.image}
-                alt={post.title}
-                sizes="(min-width: 900px) 820px, 100vw"
-                priority
-                className="w-full h-auto object-cover"
-              />
-            </div>
-          )}
         </header>
 
-        {isDraft ? (
-          <p className="text-body-muted text-lg leading-relaxed">
-            We&apos;re rewriting this guide. In the meantime, browse our other{" "}
-            <Link href="/blog" className="text-forest font-semibold underline">
-              guides
-            </Link>{" "}
-            or{" "}
-            <Link href="/contact" className="text-forest font-semibold underline">
-              ask us directly
-            </Link>
-            .
-          </p>
-        ) : (
-          <article className="prose max-w-none prose-headings:font-black prose-a:text-forest">
-            <div dangerouslySetInnerHTML={{ __html: post.html }} />
-
-            {!!post.tags.length && (
-              <div className="mt-12 flex flex-wrap gap-2 not-prose">
-                {post.tags.map((tag) => (
-                  <span
-                    key={tag}
-                    className="bg-white border border-border-light text-ink text-sm px-3 py-1.5"
-                  >
-                    #{tag}
-                  </span>
-                ))}
-              </div>
-            )}
-          </article>
+        {post.image && !isDraft && (
+          <div className="border border-border-light overflow-hidden mb-12 bg-white">
+            <Image
+              width={1100}
+              height={560}
+              src={post.image}
+              alt={post.title}
+              sizes="(min-width: 1180px) 1100px, 100vw"
+              priority
+              className="w-full h-auto max-h-[520px] object-cover"
+            />
+          </div>
         )}
 
-        <div className="mt-10 pt-8 border-t border-border-light">
-          <h2 className="font-accent text-xs tracking-[.1em] text-body-muted mb-4">RELATED</h2>
-          <div className="flex flex-wrap gap-4">
-            {related.map((r) => (
-              <Link
-                key={r.href}
-                href={r.href}
-                className="text-forest hover:text-mint font-semibold text-sm underline underline-offset-2"
-              >
-                {r.label} →
-              </Link>
-            ))}
+        {isGuide ? (
+          <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_280px] gap-12 items-start">
+            <div>{article}</div>
+            <aside className="lg:sticky lg:top-[130px] space-y-6 order-first lg:order-none">
+              <nav aria-label="In this guide" className="bg-white border border-border-light p-6">
+                <div className="font-accent text-[11px] tracking-[.14em] text-forest mb-3">
+                  IN THIS GUIDE
+                </div>
+                <ol className="space-y-2.5 text-[15px]">
+                  {post.toc.map((t) => (
+                    <li key={t.id}>
+                      <a href={`#${t.id}`} className="text-ink hover:text-forest leading-snug block">
+                        {t.text}
+                      </a>
+                    </li>
+                  ))}
+                </ol>
+              </nav>
+              <div className="hidden lg:block">
+                <HelpCard related={related} />
+              </div>
+            </aside>
           </div>
+        ) : (
+          article
+        )}
+
+        <div className={`mt-12 ${isGuide ? "lg:hidden" : ""}`}>
+          <HelpCard related={related} />
         </div>
 
-        <div className="flex flex-wrap justify-between items-center mt-8 pt-6 border-t border-border-light">
+        <div className="flex flex-wrap justify-between items-center mt-10 pt-6 border-t border-border-light">
           <span className="font-accent text-xs tracking-[.1em] text-body-muted">
-            SHARE THIS ARTICLE
+            SHARE THIS GUIDE
           </span>
           <div className="flex gap-3">
             <a
@@ -142,6 +190,30 @@ const BlogDetailClient = ({ post, related }: Props) => {
           </div>
         </div>
       </main>
+
+      {morePosts.length > 0 && (
+        <section className="bg-white border-t border-border-light px-[6vw] py-16">
+          <div className="max-w-[1100px] mx-auto">
+            <h2 className="text-[24px] font-black mb-6">More guides</h2>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+              {morePosts.map((p) => (
+                <Link
+                  key={p._id}
+                  href={`/blog/${p.slug}`}
+                  className="border border-border-light hover:border-forest p-5 transition-colors"
+                >
+                  <h3 className="font-extrabold text-[17px] leading-snug mb-2">{p.title}</h3>
+                  <p className="text-body-muted text-sm leading-relaxed line-clamp-3">{p.excerpt}</p>
+                  <span className="inline-flex items-center gap-1.5 text-xs text-body-muted mt-3">
+                    <Clock className="h-3 w-3" />
+                    {p.readingMinutes} min read
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
     </div>
   );
 };
