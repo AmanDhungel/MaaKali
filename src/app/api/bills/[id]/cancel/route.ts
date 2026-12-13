@@ -7,6 +7,7 @@ import { invalidId, isObjectId, readJson } from "@/lib/http";
 import { CancelInput } from "@/lib/validation";
 import { errorResponse, HttpError, withTransaction } from "@/lib/db";
 import { moveStock } from "@/lib/inventory";
+import { returnedQuantity, round2 } from "@/lib/billMath";
 
 /**
  * Cancel a bill and put its stock-linked items back into stock. The bill
@@ -26,13 +27,17 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       if (!doc) throw new HttpError(404, "Bill not found.");
       if (doc.status === "cancelled") throw new HttpError(400, "This bill is already cancelled.");
 
-      for (const item of doc.items) {
+      const plain = doc.toObject();
+      for (const [index, item] of doc.items.entries()) {
         if (!item.product) continue;
         // Products deleted since the sale have no stock to restore.
         if (!(await Product.exists({ _id: item.product }).session(session))) continue;
+        // Items already returned went back into stock with the return.
+        const stillOut = round2(item.quantity - returnedQuantity(plain, index));
+        if (stillOut <= 0) continue;
         await moveStock(session, {
           productId: String(item.product),
-          change: item.quantity,
+          change: stillOut,
           reason: "sale-cancelled",
           userId: admin.userId,
           note: body.data.reason,

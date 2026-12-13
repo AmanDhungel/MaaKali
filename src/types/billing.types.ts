@@ -36,6 +36,20 @@ export interface Payment {
   method: string;
   date: string;
   note?: string;
+  receipt?: string;
+}
+
+export interface BillReturn {
+  _id: string;
+  date: string;
+  items: { index: number; product?: string; name: string; unit: string; quantity: number; unitPrice: number; amount: number }[];
+  subtotal: number;
+  discount: number;
+  vatAmount: number;
+  total: number;
+  refundAmount: number;
+  refundMethod: string;
+  note?: string;
 }
 
 export interface Bill {
@@ -52,6 +66,10 @@ export interface Bill {
   vatAmount: number;
   total: number;
   payments: Payment[];
+  returns?: BillReturn[];
+  returnedAmount?: number;
+  refundedAmount?: number;
+  netTotal?: number;
   paidAmount: number;
   dueAmount: number;
   paymentStatus: "paid" | "partial" | "unpaid";
@@ -62,7 +80,56 @@ export interface Bill {
   createdAt: string;
 }
 
-export type BillListItem = Omit<Bill, "items" | "payments"> & { itemCount: number };
+export type BillListItem = Omit<Bill, "items" | "payments" | "returns"> & { itemCount: number };
+
+/** GET /api/customers/[id] */
+export interface CustomerLedger {
+  customer: Customer;
+  stats: { bills: number; billed: number; received: number; returned: number; due: number };
+  bills: {
+    _id: string;
+    billNumber: string;
+    billDate: string;
+    status: "issued" | "cancelled";
+    paymentStatus: string;
+    itemCount: number;
+    total: number;
+    returnedAmount: number;
+    netTotal: number;
+    paidAmount: number;
+    dueAmount: number;
+  }[];
+  payments: {
+    id: string;
+    date: string;
+    amount: number;
+    method: string;
+    note: string;
+    bills: { billId: string; billNumber: string; amount: number; cancelled: boolean }[];
+  }[];
+  returns: {
+    id: string;
+    date: string;
+    billId: string;
+    billNumber: string;
+    items: BillReturn["items"];
+    total: number;
+    refundAmount: number;
+    refundMethod?: string;
+    note: string;
+    cancelled: boolean;
+  }[];
+  statement: {
+    date: string;
+    type: "bill" | "payment" | "return" | "refund";
+    ref: string;
+    billId?: string;
+    description: string;
+    debit: number;
+    credit: number;
+    balance: number;
+  }[];
+}
 
 export interface Paged<T> {
   items: T[];

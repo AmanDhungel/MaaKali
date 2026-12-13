@@ -27,8 +27,44 @@ const paymentSchema = new mongoose.Schema(
     date: { type: Date, default: Date.now },
     note: { type: String, default: "" },
     receivedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+    // Shared by every part of one payment. A general payment from a
+    // customer is split across their oldest bills; each part carries the
+    // same receipt id so the ledger shows it as one payment.
+    receipt: { type: mongoose.Schema.Types.ObjectId },
   },
   { _id: true }
+);
+
+// Items a customer brought back, valued at the price on this bill.
+const returnItemSchema = new mongoose.Schema(
+  {
+    index: { type: Number, required: true }, // position in bill.items
+    product: { type: mongoose.Schema.Types.ObjectId, ref: "Product" },
+    name: { type: String, required: true },
+    unit: { type: String, default: "pcs" },
+    quantity: { type: Number, required: true, min: 0 },
+    unitPrice: { type: Number, required: true, min: 0 },
+    amount: { type: Number, required: true, min: 0 },
+  },
+  { _id: false }
+);
+
+const returnSchema = new mongoose.Schema(
+  {
+    date: { type: Date, default: Date.now },
+    items: { type: [returnItemSchema], required: true },
+    subtotal: { type: Number, required: true },
+    // This return's share of the bill discount, and its VAT.
+    discount: { type: Number, default: 0 },
+    vatAmount: { type: Number, default: 0 },
+    total: { type: Number, required: true },
+    // Money paid back because the customer had paid more than the new total.
+    refundAmount: { type: Number, default: 0 },
+    refundMethod: { type: String, enum: PAYMENT_METHODS, default: "cash" },
+    note: { type: String, default: "" },
+    createdBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+  },
+  { _id: true, timestamps: true }
 );
 
 // A bill is never edited after it is issued: it can receive payments or be
@@ -54,6 +90,12 @@ const billSchema = new mongoose.Schema(
     vatAmount: { type: Number, default: 0 },
     total: { type: Number, required: true },
     payments: { type: [paymentSchema], default: [] },
+    returns: { type: [returnSchema], default: [] },
+    // total - returnedAmount. Older bills without returns lack these fields.
+    returnedAmount: { type: Number, default: 0 },
+    refundedAmount: { type: Number, default: 0 },
+    netTotal: { type: Number },
+    // Payments received minus refunds.
     paidAmount: { type: Number, default: 0 },
     dueAmount: { type: Number, default: 0 },
     paymentStatus: { type: String, enum: ["paid", "partial", "unpaid"], default: "unpaid" },

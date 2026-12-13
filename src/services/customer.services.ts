@@ -2,7 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import { DELETE, GET, PATCH, POST } from "@/helper/fetcher";
 import { KEY } from "@/lib/Keys";
 import type { CustomerInputValues } from "@/lib/validation";
-import type { BillListItem, Customer, CustomerStats, Paged } from "@/types/billing.types";
+import type { Customer, CustomerLedger, CustomerStats, Paged } from "@/types/billing.types";
 
 const qs = (params: object) =>
   new URLSearchParams(
@@ -24,7 +24,7 @@ export const useCustomers = (params: { search?: string; withDue?: "0" | "1"; pag
 export const useCustomer = (id: string) =>
   useQuery({
     queryKey: [KEY.Customer, id],
-    queryFn: () => GET<{ customer: Customer; stats: CustomerStats; bills: BillListItem[] }>(`customers/${id}`),
+    queryFn: () => GET<CustomerLedger>(`customers/${id}`),
     enabled: !!id,
   });
 
@@ -46,6 +46,21 @@ export const useUpdateCustomer = (id: string) => {
   return useMutation({
     mutationFn: (data: CustomerInputValues) => PATCH<Customer, CustomerInputValues>(`customers/${id}`, data),
     onSuccess: invalidate,
+  });
+};
+
+/** Payment from a customer: against one bill, or applied to their oldest unpaid bills. */
+export const useCustomerPayment = (id: string) => {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (data: { amount: number; method: string; billId?: string | null; note: string }) =>
+      POST<{ receipt: string; amount: number; applied: { billId: string; billNumber: string; amount: number }[] }, typeof data>(
+        `customers/${id}/payments`,
+        data
+      ),
+    onSuccess: () => {
+      for (const key of [KEY.Customer, KEY.Bill, KEY.Dashboard]) client.invalidateQueries({ queryKey: [key] });
+    },
   });
 };
 

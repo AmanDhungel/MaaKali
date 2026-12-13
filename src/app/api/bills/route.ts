@@ -52,7 +52,7 @@ export async function GET(req: Request) {
     await connectionDB();
     const [docs, total, sums] = await Promise.all([
       Bill.find(filter)
-        .select("-payments")
+        .select("-payments -returns")
         .sort({ billDate: -1, createdAt: -1 })
         .skip((page - 1) * limit)
         .limit(limit)
@@ -60,7 +60,14 @@ export async function GET(req: Request) {
       Bill.countDocuments(filter),
       Bill.aggregate([
         { $match: { ...filter, status: filter.status ?? "issued" } },
-        { $group: { _id: null, total: { $sum: "$total" }, paid: { $sum: "$paidAmount" }, due: { $sum: "$dueAmount" } } },
+        {
+          $group: {
+            _id: null,
+            total: { $sum: { $ifNull: ["$netTotal", "$total"] } },
+            paid: { $sum: "$paidAmount" },
+            due: { $sum: "$dueAmount" },
+          },
+        },
       ]),
     ]);
     return NextResponse.json({
@@ -155,7 +162,14 @@ export async function POST(req: Request) {
       }
       const payments =
         input.payment.amount > 0
-          ? [{ amount: round2(input.payment.amount), method: input.payment.method, receivedBy: admin.userId }]
+          ? [
+              {
+                amount: round2(input.payment.amount),
+                method: input.payment.method,
+                receivedBy: admin.userId,
+                receipt: new mongoose.Types.ObjectId(),
+              },
+            ]
           : [];
 
       const [saved] = await Bill.create(
@@ -169,6 +183,9 @@ export async function POST(req: Request) {
             items,
             ...totals,
             vatRate: input.vatRate,
+            netTotal: totals.total,
+            returnedAmount: 0,
+            refundedAmount: 0,
             payments,
             ...paymentState(totals.total, input.payment.amount),
             notes: input.notes,

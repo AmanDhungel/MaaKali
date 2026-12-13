@@ -7,6 +7,7 @@ export const STOCK_REASONS = [
   "damaged",
   "sale",
   "sale-cancelled",
+  "return",
 ] as const;
 export type StockReason = (typeof STOCK_REASONS)[number];
 

@@ -10,7 +10,7 @@ import { toAdminProduct, type ProductDoc } from "@/lib/inventory";
 
 const sumBills = (match: object) => [
   { $match: { status: "issued", ...match } },
-  { $group: { _id: null, total: { $sum: "$total" }, count: { $sum: 1 } } },
+  { $group: { _id: null, total: { $sum: { $ifNull: ["$netTotal", "$total"] } }, count: { $sum: 1 } } },
 ];
 
 /** Numbers for the admin home screen. Days and months use Nepal time. */

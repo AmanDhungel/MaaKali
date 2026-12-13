@@ -10,7 +10,7 @@ export async function customerStats(ids: mongoose.Types.ObjectId[]) {
       $group: {
         _id: "$customer",
         bills: { $sum: 1 },
-        billed: { $sum: "$total" },
+        billed: { $sum: { $ifNull: ["$netTotal", "$total"] } },
         due: { $sum: "$dueAmount" },
         lastBill: { $max: "$billDate" },
       },

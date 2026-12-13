@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
+import mongoose from "mongoose";
 import Bill from "@/models/Bill";
 import { getAdmin } from "@/lib/auth";
 import { invalidId, isObjectId, readJson } from "@/lib/http";
 import { PaymentInput } from "@/lib/validation";
 import { errorResponse, HttpError, withTransaction } from "@/lib/db";
-import { paymentState, round2 } from "@/lib/billMath";
+import { addPayment } from "@/lib/billing";
 
 /** Record a payment against a bill's outstanding amount. */
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -24,8 +25,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       if (amount > doc.dueAmount + 0.001) {
         throw new HttpError(400, `Only Rs. ${doc.dueAmount.toFixed(2)} is due on this bill.`);
       }
-      doc.payments.push({ amount: round2(amount), method, date: date ?? new Date(), note, receivedBy: admin.userId });
-      Object.assign(doc, paymentState(doc.total, doc.paidAmount + amount));
+      addPayment(doc, { amount, method, date, note, receipt: new mongoose.Types.ObjectId(), receivedBy: admin.userId });
       await doc.save({ session });
       return doc.toObject();
     });

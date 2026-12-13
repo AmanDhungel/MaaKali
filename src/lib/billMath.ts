@@ -72,3 +72,53 @@ export function amountInWords(amount: number) {
   const words = parts.join(" ") || "Zero";
   return `Rupees ${words}${paisa ? ` and ${belowHundred(paisa)} Paisa` : ""} Only`;
 }
+
+/* ---------------------------------------------------------------- returns */
+
+export interface ReturnableBill {
+  items: { amount: number; quantity: number }[];
+  subtotal: number;
+  discount: number;
+  vatRate: number;
+  total: number;
+  netTotal?: number;
+  returns?: { items: { index: number; quantity: number }[] }[];
+}
+
+/** Quantity of bill line `index` already returned. */
+export function returnedQuantity(bill: Pick<ReturnableBill, "returns">, index: number) {
+  return round2(
+    (bill.returns ?? []).reduce(
+      (sum, r) => sum + r.items.filter((i) => i.index === index).reduce((s, i) => s + i.quantity, 0),
+      0
+    )
+  );
+}
+
+/**
+ * Value of returning `picks` from a bill, at the bill's own prices: each
+ * line's price after its line discount, less its share of the bill
+ * discount, plus VAT at the bill's rate. When a return empties the bill,
+ * the total is the bill's remaining net total so rounding never leaves a
+ * few paisa behind.
+ */
+export function returnValue(bill: ReturnableBill, picks: { index: number; quantity: number }[]) {
+  const lines = picks
+    .filter((p) => p.quantity > 0)
+    .map((p) => {
+      const item = bill.items[p.index];
+      return { index: p.index, quantity: p.quantity, amount: round2((item.amount * p.quantity) / item.quantity) };
+    });
+  const subtotal = round2(lines.reduce((s, l) => s + l.amount, 0));
+  const discount = bill.subtotal > 0 ? round2((subtotal * bill.discount) / bill.subtotal) : 0;
+  const taxable = round2(subtotal - discount);
+  const vatAmount = round2((taxable * bill.vatRate) / 100);
+  let total = round2(taxable + vatAmount);
+
+  const emptiesBill = bill.items.every((item, index) => {
+    const picked = picks.find((p) => p.index === index)?.quantity ?? 0;
+    return returnedQuantity(bill, index) + picked >= item.quantity - 1e-9;
+  });
+  if (emptiesBill) total = round2(bill.netTotal ?? bill.total);
+  return { lines, subtotal, discount, vatAmount, total };
+}

@@ -62,6 +62,16 @@ export const useAddPayment = (id: string) => {
   });
 };
 
+/** Take items back against this bill (valued at the bill's prices). */
+export const useReturnItems = (id: string) => {
+  const invalidate = useInvalidateAll();
+  return useMutation({
+    mutationFn: (data: { items: { index: number; quantity: number }[]; refundMethod: string; note: string }) =>
+      POST<{ bill: Bill; returnTotal: number; refundAmount: number }, typeof data>(`bills/${id}/returns`, data),
+    onSuccess: invalidate,
+  });
+};
+
 export const useCancelBill = (id: string) => {
   const invalidate = useInvalidateAll();
   return useMutation({

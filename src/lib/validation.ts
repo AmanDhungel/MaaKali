@@ -153,6 +153,31 @@ export const PaymentInput = z.object({
   note: z.string().trim().max(200).default(""),
 });
 
+/** Payment from a customer: against one bill, or spread over their oldest unpaid bills. */
+export const CustomerPaymentInput = z.object({
+  amount: z.coerce.number().positive("Enter an amount").max(100_000_000),
+  method: z.enum(PAYMENT_METHOD_VALUES).default("cash"),
+  billId: objectId.nullish(),
+  date: z.coerce.date().optional(),
+  note: z.string().trim().max(200).default(""),
+});
+
+/** Items brought back against a bill. */
+export const ReturnInput = z.object({
+  items: z
+    .array(
+      z.object({
+        index: z.coerce.number().int().min(0).max(199),
+        quantity: z.coerce.number().positive("Quantity must be more than zero").max(1_000_000),
+      })
+    )
+    .min(1, "Choose at least one item to return")
+    .max(200),
+  refundMethod: z.enum(PAYMENT_METHOD_VALUES).default("cash"),
+  date: z.coerce.date().optional(),
+  note: z.string().trim().max(300).default(""),
+});
+
 export const CancelInput = z.object({
   reason: z.string().trim().min(3, "Give a short reason").max(300),
 });
