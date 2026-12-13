@@ -42,6 +42,14 @@ const productSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+// The live collection still has a unique index on the legacy "id" field
+// from the first admin. A product without one counts as id: null, and only
+// one such product can exist, so every new product gets its own _id here
+// (older products already store their _id in this field).
+productSchema.pre("validate", function () {
+  if (!this.get("id")) this.set("id", this._id.toString());
+});
+
 productSchema.index({ sku: 1 }, { unique: true, sparse: true });
 productSchema.index({ name: 1 });
 productSchema.index({ category: 1 });
