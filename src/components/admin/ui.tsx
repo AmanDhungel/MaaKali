@@ -5,8 +5,9 @@ import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { Loader2 } from "lucide-react";
 import { Search, X } from "react-feather";
 
-export const inputClass = (hasError = false) =>
-  `w-full border ${
+/** Text input / select style. Pass full = false for inline filters. */
+export const inputClass = (hasError = false, full = true) =>
+  `${full ? "w-full" : "w-auto"} border ${
     hasError ? "border-red-500" : "border-border-light"
   } bg-white px-3.5 py-2.5 text-[14px] text-ink outline-none transition-colors focus:border-forest disabled:bg-offwhite disabled:text-body-muted`;
 

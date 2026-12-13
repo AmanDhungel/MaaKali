@@ -1,7 +1,8 @@
 import type { NextConfig } from "next";
 
 const isDev = process.env.NODE_ENV !== "production";
-const cloudName = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME || "dqudpdx0s";
+// Cloudinary account that hosts all images (see src/lib/cloudinary.ts).
+const cloudName = process.env.CLOUDINARY_CLOUD_NAME || "dqudpdx0s";
 
 // Content Security Policy: only this site, our Cloudinary images, the
 // Google Maps embed on /contact and the eSewa payment form are allowed.

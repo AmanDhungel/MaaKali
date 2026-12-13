@@ -204,7 +204,7 @@ export default function BillEditor() {
   return (
     <div>
       <AdminPageHeader eyebrow="BILLING" title="New bill" />
-      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_360px] gap-6 items-start">
+      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_300px] 2xl:grid-cols-[minmax(0,1fr)_340px] gap-6 items-start">
         <div className="flex flex-col gap-6 min-w-0">
           {/* Customer */}
           <Section title="Customer">
@@ -400,17 +400,17 @@ export default function BillEditor() {
               </div>
             ) : (
               <div className="overflow-x-auto border border-border-light">
-                <table className="w-full min-w-[720px] text-[13.5px]">
+                <table className="w-full min-w-[600px] text-[13.5px]">
                   <thead className="bg-offwhite">
                     <tr className="text-left font-accent text-[10.5px] tracking-[.08em] text-ink/60 uppercase">
-                      <th className="px-3 py-2.5 w-8">#</th>
+                      <th className="pl-3 pr-1 py-2.5 w-7">#</th>
                       <th className="px-3 py-2.5">Item</th>
-                      <th className="px-3 py-2.5 w-24">Qty</th>
-                      <th className="px-3 py-2.5 w-24">Unit</th>
-                      <th className="px-3 py-2.5 w-28">Rate</th>
-                      <th className="px-3 py-2.5 w-24">Disc.</th>
-                      <th className="px-3 py-2.5 w-28 text-right">Amount</th>
-                      <th className="px-2 py-2.5 w-10" />
+                      <th className="px-1.5 py-2.5 w-[72px]">Qty</th>
+                      <th className="px-1.5 py-2.5 w-[68px]">Unit</th>
+                      <th className="px-1.5 py-2.5 w-[92px]">Rate</th>
+                      <th className="px-1.5 py-2.5 w-[76px]">Disc.</th>
+                      <th className="px-2 py-2.5 w-[104px] text-right">Amount</th>
+                      <th className="px-1 py-2.5 w-9" />
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border-light">
@@ -419,8 +419,8 @@ export default function BillEditor() {
                       const isLast = i === lines.length - 1;
                       return (
                         <tr key={l.key} className="align-top">
-                          <td className="px-3 py-2.5 text-body-muted">{i + 1}</td>
-                          <td className="px-3 py-2">
+                          <td className="pl-3 pr-1 py-2.5 text-body-muted">{i + 1}</td>
+                          <td className="px-1.5 py-2">
                             {l.product ? (
                               <div>
                                 <div className="font-semibold text-ink">{l.name}</div>
@@ -438,7 +438,7 @@ export default function BillEditor() {
                               />
                             )}
                           </td>
-                          <td className="px-3 py-2">
+                          <td className="px-1.5 py-2">
                             <input
                               type="number"
                               min={0}
@@ -449,14 +449,14 @@ export default function BillEditor() {
                               className={inputClass(overStock(l) || num(l.quantity) <= 0)}
                             />
                           </td>
-                          <td className="px-3 py-2">
+                          <td className="px-1.5 py-2">
                             {l.product ? (
                               <span className="inline-block pt-2.5 text-body-muted">{l.unit}</span>
                             ) : (
                               <input value={l.unit} onChange={(e) => update(l.key, { unit: e.target.value })} className={inputClass()} />
                             )}
                           </td>
-                          <td className="px-3 py-2">
+                          <td className="px-1.5 py-2">
                             <input
                               type="number"
                               min={0}
@@ -467,7 +467,7 @@ export default function BillEditor() {
                               className={inputClass()}
                             />
                           </td>
-                          <td className="px-3 py-2">
+                          <td className="px-1.5 py-2">
                             <input
                               type="number"
                               min={0}
@@ -479,8 +479,8 @@ export default function BillEditor() {
                               className={inputClass()}
                             />
                           </td>
-                          <td className="px-3 py-2.5 text-right font-bold tabular-nums">{formatMoney(amount)}</td>
-                          <td className="px-2 py-2">
+                          <td className="px-2 py-2.5 text-right font-bold tabular-nums whitespace-nowrap">{formatMoney(amount)}</td>
+                          <td className="px-1 py-2">
                             <button
                               type="button"
                               aria-label={`Remove ${l.name || "item"}`}

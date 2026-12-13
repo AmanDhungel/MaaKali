@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import mongoose from "mongoose";
 import { z } from "zod";
 import connectionDB from "@/connectDB/connectionDB";
@@ -177,6 +178,8 @@ export async function POST(req: Request) {
       );
       return saved.toObject();
     });
+    // Stock changed: refresh product availability shown on the website.
+    if (input.items.some((i) => i.product)) revalidatePath("/", "layout");
     return NextResponse.json(bill, { status: 201 });
   } catch (error) {
     return errorResponse(error, "bill create");

@@ -1,10 +1,45 @@
 "use client";
 import Link from "next/link";
+import { useState } from "react";
+import { toast } from "react-toastify";
+import { POST } from "@/helper/fetcher";
+import { errorMessage } from "@/helper/errorMessage";
 import { FileText, Mail, Package, UserPlus } from "react-feather";
 import { Badge, PageLoader, StatCard, buttonClass } from "@/components/admin/ui";
 import { BillStatusBadge } from "@/components/admin/bills/BillStatus";
 import { useDashboard } from "@/services/bill.services";
 import { formatDate, formatMoney, formatNumber } from "@/lib/format";
+
+/** Deletes uploaded photos that ended up unused (e.g. an abandoned form). */
+function ImageCleanup() {
+  const [busy, setBusy] = useState(false);
+  return (
+    <div className="bg-white border border-border-light px-5 py-4 flex items-center justify-between gap-4">
+      <span className="text-sm">
+        <span className="block font-bold">Unused photos</span>
+        <span className="text-body-muted">Remove uploads no product or post uses.</span>
+      </span>
+      <button
+        type="button"
+        disabled={busy}
+        className={buttonClass.secondary}
+        onClick={async () => {
+          setBusy(true);
+          try {
+            const r = await POST<{ checked: number; deleted: number }, object>("maintenance/images", {});
+            toast.success(r.deleted ? `Removed ${r.deleted} unused photo${r.deleted === 1 ? "" : "s"}` : "No unused photos found");
+          } catch (e) {
+            toast.error(errorMessage(e));
+          } finally {
+            setBusy(false);
+          }
+        }}
+      >
+        {busy ? "Cleaning…" : "Clean up"}
+      </button>
+    </div>
+  );
+}
 
 export default function DashboardPage() {
   const { data, isLoading } = useDashboard();
@@ -33,12 +68,12 @@ export default function DashboardPage() {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
         <StatCard label="Sales today" value={formatMoney(data.today.sales, 0)} hint={`${data.today.bills} bill${data.today.bills === 1 ? "" : "s"}`} />
         <StatCard label="Received today" value={formatMoney(data.today.collected, 0)} hint="Payments recorded today" />
-        <StatCard label="Sales this month" value={formatMoney(data.month.sales, 0)} hint={`${data.month.bills} bills`} />
+        <StatCard label="Sales this month" value={formatMoney(data.month.sales, 0)} hint={`${data.month.bills} bill${data.month.bills === 1 ? "" : "s"}`} />
         <Link href="/admin/bills?status=due" className="block">
           <StatCard
             label="Money owed to you"
             value={formatMoney(data.dues.total, 0)}
-            hint={`${data.dues.bills} bills · ${data.dues.customers} customers`}
+            hint={`${data.dues.bills} bill${data.dues.bills === 1 ? "" : "s"} · ${data.dues.customers} customer${data.dues.customers === 1 ? "" : "s"}`}
             tone={data.dues.total > 0 ? "warn" : "default"}
           />
         </Link>
@@ -108,6 +143,7 @@ export default function DashboardPage() {
             </span>
             {data.unreadMessages > 0 ? <Badge tone="red">{data.unreadMessages} unread</Badge> : <Badge tone="gray">All read</Badge>}
           </Link>
+          <ImageCleanup />
         </div>
       </div>
     </div>

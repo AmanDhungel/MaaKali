@@ -70,7 +70,7 @@ const Product = () => {
 
       <div className="flex flex-wrap gap-3 mb-4">
         <SearchInput value={params.search ?? ""} onChange={(search) => set({ search })} placeholder="Search name, brand, SKU or category" />
-        <select value={params.category ?? ""} onChange={(e) => set({ category: e.target.value })} className={`${inputClass()} w-auto`}>
+        <select value={params.category ?? ""} onChange={(e) => set({ category: e.target.value })} className={inputClass(false, false)}>
           <option value="">All categories</option>
           {data?.categories.map((c) => (
             <option key={c} value={c}>
@@ -81,7 +81,7 @@ const Product = () => {
         <select
           value={params.stock}
           onChange={(e) => set({ stock: e.target.value as ProductListParams["stock"] })}
-          className={`${inputClass()} w-auto`}
+          className={inputClass(false, false)}
         >
           <option value="all">All stock levels</option>
           <option value="in">In stock</option>
@@ -92,7 +92,7 @@ const Product = () => {
         <select
           value={params.website}
           onChange={(e) => set({ website: e.target.value as ProductListParams["website"] })}
-          className={`${inputClass()} w-auto`}
+          className={inputClass(false, false)}
         >
           <option value="all">Website: all</option>
           <option value="shown">Shown on website</option>

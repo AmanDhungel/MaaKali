@@ -57,11 +57,11 @@ export default function BillsPage() {
         <SearchInput value={params.search ?? ""} onChange={(search) => set({ search })} placeholder="Search bill number, customer or phone" />
         <label className="flex items-center gap-2 text-sm text-body-muted">
           From
-          <input type="date" value={params.from ?? ""} onChange={(e) => set({ from: e.target.value })} className={`${inputClass()} w-auto`} />
+          <input type="date" value={params.from ?? ""} onChange={(e) => set({ from: e.target.value })} className={inputClass(false, false)} />
         </label>
         <label className="flex items-center gap-2 text-sm text-body-muted">
           To
-          <input type="date" value={params.to ?? ""} onChange={(e) => set({ to: e.target.value })} className={`${inputClass()} w-auto`} />
+          <input type="date" value={params.to ?? ""} onChange={(e) => set({ to: e.target.value })} className={inputClass(false, false)} />
         </label>
       </div>
 

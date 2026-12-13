@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import Bill from "@/models/Bill";
 import Product from "@/models/Product";
 import { getAdmin } from "@/lib/auth";
@@ -47,6 +48,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       await doc.save({ session });
       return doc.toObject();
     });
+    // Stock was put back: refresh product availability shown on the website.
+    if (bill.items.some((i: { product?: unknown }) => i.product)) revalidatePath("/", "layout");
     return NextResponse.json(bill);
   } catch (error) {
     return errorResponse(error, "bill cancel");

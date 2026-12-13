@@ -7,18 +7,22 @@ import Product from "@/models/Product";
 import Blog from "@/models/Blog";
 import { escapeRegex } from "@/lib/http";
 
-const CLOUD = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME ?? "";
-const API_KEY = process.env.NEXT_PUBLIC_CLOUDINARY_API_KEY ?? process.env.CLOUDINARY_API_KEY ?? "";
+// The account all existing images live in. NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME
+// is not used: it is inlined at build time and was set to a wrong value.
+// Override with the server-only CLOUDINARY_CLOUD_NAME if the account changes.
+export const CLOUDINARY_CLOUD = process.env.CLOUDINARY_CLOUD_NAME || "dqudpdx0s";
+const CLOUD = CLOUDINARY_CLOUD;
+const API_KEY = process.env.CLOUDINARY_API_KEY || process.env.NEXT_PUBLIC_CLOUDINARY_API_KEY || "";
 const SECRET = process.env.CLOUDINARY_API_SECRET ?? "";
+
+export const cloudinaryConfigured = () => Boolean(CLOUD && API_KEY && SECRET);
 
 export const UPLOAD_FOLDERS = ["products", "blog"] as const;
 export type UploadFolder = (typeof UPLOAD_FOLDERS)[number];
 
 function assertConfigured() {
-  if (!CLOUD || !API_KEY || !SECRET) {
-    throw new Error(
-      "Cloudinary is not configured: set NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME, NEXT_PUBLIC_CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET"
-    );
+  if (!cloudinaryConfigured()) {
+    throw new Error("Cloudinary is not configured: set CLOUDINARY_API_KEY (or NEXT_PUBLIC_CLOUDINARY_API_KEY) and CLOUDINARY_API_SECRET");
   }
 }
 
@@ -157,4 +161,41 @@ export async function deleteImagesIfUnused(
       console.error(`[cloudinary] delete failed for ${url}:`, error);
     }
   }
+}
+
+/**
+ * Delete images uploaded through the admin (folder maakali/) that are more
+ * than a day old and used by no product or blog post, e.g. a photo uploaded
+ * into a form that was then abandoned. Returns how many were removed.
+ */
+export async function deleteOrphanUploads(): Promise<{ checked: number; deleted: number }> {
+  assertConfigured();
+  const auth = `Basic ${Buffer.from(`${API_KEY}:${SECRET}`).toString("base64")}`;
+  const cutoff = Date.now() - 24 * 60 * 60 * 1000;
+  const candidates: { url: string; publicId: string }[] = [];
+  let cursor: string | undefined;
+  do {
+    const params = new URLSearchParams({ prefix: "maakali/", max_results: "500", ...(cursor ? { next_cursor: cursor } : {}) });
+    const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUD}/resources/image/upload?${params}`, {
+      headers: { authorization: auth },
+    });
+    if (!res.ok) throw new Error(`Cloudinary listing failed: ${res.status}`);
+    const json = await res.json();
+    for (const r of json.resources ?? []) {
+      if (new Date(r.created_at).getTime() < cutoff) candidates.push({ url: r.secure_url, publicId: r.public_id });
+    }
+    cursor = json.next_cursor;
+  } while (cursor);
+
+  await connectionDB();
+  let deleted = 0;
+  for (const { url, publicId } of candidates) {
+    const pathPattern = new RegExp(escapeRegex(url.replace(/^https?:\/\//, "")));
+    const variants = urlVariants(url);
+    const used =
+      (await Product.exists({ image: { $in: variants } })) ||
+      (await Blog.exists({ $or: [{ image: { $in: variants } }, { description: pathPattern }] }));
+    if (!used && (await destroyImage(publicId))) deleted++;
+  }
+  return { checked: candidates.length, deleted };
 }

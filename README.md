@@ -85,12 +85,21 @@ npm run dev
 
 ### Env Setup
 
--MONGO_URI= YOUR_MONGO_URI
--NEXT_ACCESS_TOKEN_SECRET=YOUR_ACCESS_TOKEN_SECRET
--NEXT_REFRESH_TOKEN_SECRET=YOUR_REFRESH_TOKEN_SECRET
--NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME=YOUR_PUBLIC_CLOUDINARY_CLOUD_NAME
--NEXT_PUBLIC_CLOUDINARY_API_KEY=YOUR_CLOUDINARY_API_KEY
--CLOUDINARY_API_SECRET=YOUR_CLOUDINARY_API_SECRET
+Set these locally in `.env` and in Vercel (Project → Settings → Environment Variables):
+
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `MONGO_URI` | yes | MongoDB Atlas connection string (a replica set: bills use transactions) |
+| `MONGO_DB_NAME` | no | Use a different database, e.g. for local testing |
+| `NEXT_ACCESS_TOKEN_SECRET` | yes | Signs admin access tokens (long random string) |
+| `NEXT_REFRESH_TOKEN_SECRET` | yes | Signs admin refresh tokens (a different long random string) |
+| `CLOUDINARY_API_SECRET` | yes | Signed image uploads and deletions (server only) |
+| `CLOUDINARY_API_KEY` or `NEXT_PUBLIC_CLOUDINARY_API_KEY` | yes | Cloudinary API key |
+| `CLOUDINARY_CLOUD_NAME` | no | Cloudinary cloud; defaults to `dqudpdx0s`, where all images live |
+| `NEXT_PUBLIC_ESEWA_MERCHANT_CODE` | for eSewa | eSewa merchant code |
+| `NEXT_ESEWA_SECRET_KEY` | for eSewa | eSewa signing key |
+
+`NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME` is no longer used.
 
 ### Run the Application
 
@@ -139,25 +148,7 @@ graph TD
     F --> I[(Payment Gateway)]
 ```
 
-# Database
-
-MONGO_URI=mongodb+srv://<username>:<password>@cluster.mongodb.net/reponame?retryWrites=true&w=majority
-
-# Authentication
-
-NEXT_ACCESS_TOKEN_SECRET=your_strong_access_token_secret_here
-NEXT_REFRESH_TOKEN_SECRET=your_strong_refresh_token_secret_here
-
-# Cloudinary
-
-NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME=your_cloud_name
-NEXT_PUBLIC_CLOUDINARY_API_KEY=your_api_key
-CLOUDINARY_API_SECRET=your_api_secret
-
-# eSewa (optional)
-
-NEXT_PUBLIC_ESEWA_MERCHANT_ID=your_merchant_id
-ESEWA_SECRET_KEY=your_secret_key
+See [Env Setup](#env-setup) for the environment variables.
 
 ## Key Features
 

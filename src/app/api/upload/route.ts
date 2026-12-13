@@ -3,7 +3,7 @@ import sharp from "sharp";
 import { getAdmin } from "@/lib/auth";
 import { apiError, serverError } from "@/lib/http";
 import { hit, tooManyRequests } from "@/lib/rateLimit";
-import { UPLOAD_FOLDERS, uploadImage, type UploadFolder } from "@/lib/cloudinary";
+import { UPLOAD_FOLDERS, cloudinaryConfigured, uploadImage, type UploadFolder } from "@/lib/cloudinary";
 
 // Images run through sharp before they reach Cloudinary: decoded (so a
 // non-image or malformed file is rejected), rotated upright, resized to at
@@ -17,6 +17,9 @@ export const runtime = "nodejs";
 export async function POST(req: Request) {
   const admin = await getAdmin();
   if ("response" in admin) return admin.response;
+  if (!cloudinaryConfigured()) {
+    return apiError(503, "Image uploads aren't set up on the server: add CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET.");
+  }
 
   const limit = await hit(`upload:${admin.userId}`, 120, 60 * 60).catch(() => null);
   if (limit && !limit.ok) return tooManyRequests(limit, "Upload limit reached. Please try again later.");
