@@ -1,0 +1,67 @@
+// Bill arithmetic, shared by the bill editor (live totals) and the server
+// (which always recomputes and never trusts totals sent by the browser).
+
+export const VAT_RATE = 13;
+
+export const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
+
+export interface LineInput {
+  quantity: number;
+  rate: number;
+  discount?: number;
+}
+
+export function lineAmount(line: LineInput) {
+  return Math.max(0, round2(line.quantity * line.rate - (line.discount ?? 0)));
+}
+
+export function billTotals(lines: LineInput[], billDiscount: number, vatRate: number) {
+  const subtotal = round2(lines.reduce((sum, l) => sum + lineAmount(l), 0));
+  const discount = Math.min(round2(Math.max(0, billDiscount)), subtotal);
+  const taxableAmount = round2(subtotal - discount);
+  const vatAmount = round2((taxableAmount * vatRate) / 100);
+  const total = round2(taxableAmount + vatAmount);
+  return { subtotal, discount, taxableAmount, vatAmount, total };
+}
+
+export function paymentState(total: number, paid: number) {
+  const paidAmount = round2(paid);
+  const dueAmount = Math.max(0, round2(total - paidAmount));
+  const paymentStatus = dueAmount <= 0 ? "paid" : paidAmount > 0 ? "partial" : "unpaid";
+  return { paidAmount, dueAmount, paymentStatus } as const;
+}
+
+const ONES = [
+  "", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten",
+  "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen",
+];
+const TENS = ["", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety"];
+
+function belowHundred(n: number) {
+  return n < 20 ? ONES[n] : `${TENS[Math.floor(n / 10)]}${n % 10 ? ` ${ONES[n % 10]}` : ""}`;
+}
+function belowThousand(n: number) {
+  const h = Math.floor(n / 100);
+  const rest = n % 100;
+  return [h ? `${ONES[h]} Hundred` : "", rest ? belowHundred(rest) : ""].filter(Boolean).join(" ");
+}
+
+/** Amount in words with lakh/crore grouping, e.g. "Rupees One Lakh Five Only". */
+export function amountInWords(amount: number) {
+  const rupees = Math.floor(amount);
+  const paisa = Math.round((amount - rupees) * 100);
+  const parts: string[] = [];
+  let n = rupees;
+  const crore = Math.floor(n / 10_000_000);
+  n %= 10_000_000;
+  const lakh = Math.floor(n / 100_000);
+  n %= 100_000;
+  const thousand = Math.floor(n / 1000);
+  n %= 1000;
+  if (crore) parts.push(`${belowThousand(crore)} Crore`);
+  if (lakh) parts.push(`${belowHundred(lakh)} Lakh`);
+  if (thousand) parts.push(`${belowHundred(thousand)} Thousand`);
+  if (n) parts.push(belowThousand(n));
+  const words = parts.join(" ") || "Zero";
+  return `Rupees ${words}${paisa ? ` and ${belowHundred(paisa)} Paisa` : ""} Only`;
+}

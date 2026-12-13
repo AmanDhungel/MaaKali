@@ -82,3 +82,67 @@ export const StockAdjustInput = z.object({
   note: z.string().trim().max(200).default(""),
 });
 export type StockAdjustData = z.output<typeof StockAdjustInput>;
+
+/* ------------------------------------------------------ customers & bills */
+
+const objectId = z.string().regex(/^[a-f0-9]{24}$/i, "Invalid id");
+export const PAYMENT_METHOD_VALUES = ["cash", "bank", "esewa", "khalti", "fonepay", "cheque", "other"] as const;
+
+export const CustomerInput = z.object({
+  name: z.string().trim().min(2, "Name is too short").max(120),
+  phone: z
+    .string()
+    .trim()
+    .max(20)
+    .regex(/^[\d+\-\s()]*$/, "Use digits only")
+    .default(""),
+  email: z.union([z.literal(""), z.string().trim().toLowerCase().email("Enter a valid email").max(200)]).default(""),
+  address: z.string().trim().max(200).default(""),
+  pan: z.string().trim().max(20).default(""),
+  notes: z.string().trim().max(500).default(""),
+});
+export type CustomerInputValues = z.input<typeof CustomerInput>;
+
+export const BillItemInput = z.object({
+  product: objectId.nullish(),
+  name: z.string().trim().min(1, "Item name is required").max(150),
+  unit: z.string().trim().min(1).max(20).default("pcs"),
+  quantity: z.coerce.number().positive("Quantity must be more than zero").max(1_000_000),
+  rate: z.coerce.number().min(0, "Rate cannot be negative").max(10_000_000),
+  discount: z.coerce.number().min(0).max(10_000_000).default(0),
+});
+
+export const BillInput = z.object({
+  customerId: objectId.nullish(),
+  customer: z.object({
+    name: z.string().trim().min(1, "Customer name is required").max(120),
+    phone: z.string().trim().max(20).default(""),
+    address: z.string().trim().max(200).default(""),
+    pan: z.string().trim().max(20).default(""),
+  }),
+  // For a new customer: also save them to the customer list.
+  saveCustomer: z.boolean().default(false),
+  billDate: z.coerce.date().optional(),
+  items: z.array(BillItemInput).min(1, "Add at least one item").max(200),
+  discount: z.coerce.number().min(0).max(10_000_000).default(0),
+  vatRate: z.coerce.number().refine((v) => v === 0 || v === 13, "VAT is 0% or 13%").default(0),
+  payment: z
+    .object({
+      amount: z.coerce.number().min(0).max(100_000_000).default(0),
+      method: z.enum(PAYMENT_METHOD_VALUES).default("cash"),
+    })
+    .default({ amount: 0, method: "cash" }),
+  notes: z.string().trim().max(500).default(""),
+});
+export type BillInputValues = z.input<typeof BillInput>;
+
+export const PaymentInput = z.object({
+  amount: z.coerce.number().positive("Enter an amount").max(100_000_000),
+  method: z.enum(PAYMENT_METHOD_VALUES).default("cash"),
+  date: z.coerce.date().optional(),
+  note: z.string().trim().max(200).default(""),
+});
+
+export const CancelInput = z.object({
+  reason: z.string().trim().min(3, "Give a short reason").max(300),
+});

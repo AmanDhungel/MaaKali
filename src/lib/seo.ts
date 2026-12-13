@@ -27,6 +27,9 @@ export const BUSINESS = {
   // No mailbox exists on nationalhomedecor.com.np yet (no MX record), so the
   // working Gmail address stays until a domain mailbox is set up.
   email: "binaydhungel@gmail.com",
+  // The store's PAN / VAT registration number, printed on bills. Fill it in
+  // (required on VAT bills); bills leave it out while empty.
+  pan: "",
   streetAddress: "Radhe Radhe, Gankhu",
   addressLocality: "Bhaktapur",
   addressRegion: "Bagmati Province",

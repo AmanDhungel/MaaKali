@@ -1,57 +1,31 @@
 "use client";
-import Image from "next/image";
 import { useState, useEffect } from "react";
 import { Menu, X, ShoppingCart } from "react-feather";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import Link from "next/link";
-import { Button } from "./ui/button";
 import MarqueeBar from "./MarqueeBar";
 
+// Links are fixed, so they render in the server HTML (crawlable) instead of
+// appearing only after a client-side effect runs.
+const NAV_LINKS = [
+  { name: "Home", path: "/" },
+  { name: "Products", path: "/product" },
+  { name: "Services", path: "/services" },
+  { name: "About", path: "/about" },
+  { name: "Blog", path: "/blog" },
+  { name: "Contact", path: "/contact" },
+];
+
+/** Public site navigation. The admin area has its own sidebar (AdminShell). */
 const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);
   const pathname = usePathname();
-  const router = useRouter();
-  const [navLinks, setNavLinks] = useState([
-    {
-      name: "",
-      path: "",
-    },
-  ]);
-
-  const isAdmin = pathname?.startsWith("/admin");
-
-  useEffect(() => {
-    if (isAdmin) {
-      setNavLinks([
-        { name: "Product", path: "/admin/product" },
-        { name: "Blog", path: "/admin/blog" },
-        { name: "Message", path: "/admin/messages" },
-      ]);
-    } else {
-      setNavLinks([
-        { name: "Home", path: "/" },
-        { name: "Products", path: "/product" },
-        { name: "Services", path: "/services" },
-        { name: "About", path: "/about" },
-        { name: "Blog", path: "/blog" },
-        { name: "Contact", path: "/contact" },
-      ]);
-    }
-  }, [pathname, isAdmin]);
 
   useEffect(() => {
     setIsOpen(false);
   }, [pathname]);
 
-  // Session cookies are httpOnly, so the server has to clear them.
-  const handleLogout = async () => {
-    try {
-      await fetch("/api/logout", { method: "POST" });
-    } finally {
-      router.push("/login");
-      router.refresh();
-    }
-  };
+  if (pathname?.startsWith("/admin")) return null;
 
   return (
     <div className="sticky top-0 z-[60]">
@@ -63,17 +37,13 @@ const Navbar = () => {
               M
             </span>
             <span className="flex flex-col leading-[1.04]">
-              <span className="text-white font-extrabold text-[17px] tracking-[.01em]">
-                MAA KALI
-              </span>
-              <span className="text-white/50 font-accent text-[9.5px] tracking-[.22em]">
-                HARDWARE · HOME
-              </span>
+              <span className="text-white font-extrabold text-[17px] tracking-[.01em]">MAA KALI</span>
+              <span className="text-white/50 font-accent text-[9.5px] tracking-[.22em]">HARDWARE · HOME</span>
             </span>
           </Link>
 
-          <nav className="hidden md:flex items-center gap-8">
-            {navLinks.map((link) => (
+          <div className="hidden md:flex items-center gap-8">
+            {NAV_LINKS.map((link) => (
               <Link
                 key={link.name}
                 href={link.path}
@@ -82,27 +52,20 @@ const Navbar = () => {
                 {link.name}
               </Link>
             ))}
-            {isAdmin ? (
-              <Button onClick={handleLogout} variant="outline" className="rounded-none text-red-400 border-white/20">
-                Logout
-              </Button>
-            ) : (
-              <>
-                <Link
-                  href="/contact"
-                  className="cursor-pointer bg-forest hover:bg-mint hover:text-ink text-white font-bold text-sm px-5 py-[11px] transition-colors"
-                >
-                  Get a Quote →
-                </Link>
-                <Link
-                  href="/cart"
-                  className="flex items-center justify-center w-10 h-10 bg-white/10 hover:bg-mint hover:text-ink text-white transition-colors"
-                >
-                  <ShoppingCart className="h-5 w-5" />
-                </Link>
-              </>
-            )}
-          </nav>
+            <Link
+              href="/contact"
+              className="cursor-pointer bg-forest hover:bg-mint hover:text-ink text-white font-bold text-sm px-5 py-[11px] transition-colors"
+            >
+              Get a Quote →
+            </Link>
+            <Link
+              href="/cart"
+              aria-label="Cart"
+              className="flex items-center justify-center w-10 h-10 bg-white/10 hover:bg-mint hover:text-ink text-white transition-colors"
+            >
+              <ShoppingCart className="h-5 w-5" />
+            </Link>
+          </div>
 
           <button
             onClick={() => setIsOpen(!isOpen)}
@@ -117,32 +80,19 @@ const Navbar = () => {
 
       {isOpen && (
         <div className="md:hidden fixed inset-x-0 top-[calc(74px+34px)] bottom-0 z-[55] bg-ink/98 backdrop-blur-md px-[8vw] py-8 flex flex-col gap-1 overflow-y-auto">
-          {navLinks.map((link) => (
-            <a
+          {NAV_LINKS.map((link) => (
+            <Link
               key={link.name}
               href={link.path}
               onClick={() => setIsOpen(false)}
               className="text-white text-2xl font-extrabold py-3.5 border-b border-white/10"
             >
               {link.name}
-            </a>
+            </Link>
           ))}
-          {isAdmin ? (
-            <button
-              onClick={handleLogout}
-              className="text-left text-red-400 text-2xl font-extrabold py-3.5"
-            >
-              Logout
-            </button>
-          ) : (
-            <a
-              href="/cart"
-              onClick={() => setIsOpen(false)}
-              className="text-mint text-2xl font-extrabold py-3.5"
-            >
-              Cart →
-            </a>
-          )}
+          <Link href="/cart" onClick={() => setIsOpen(false)} className="text-mint text-2xl font-extrabold py-3.5">
+            Cart →
+          </Link>
         </div>
       )}
     </div>

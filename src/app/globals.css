@@ -372,3 +372,17 @@ input[type="number"] {
     height: auto;
   }
 }
+
+/* Printing a bill from the admin: hide navigation and controls. */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #fff !important;
+  }
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+}
