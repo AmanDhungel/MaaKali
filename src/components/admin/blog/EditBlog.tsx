@@ -1,89 +1,73 @@
 "use client";
 import { useEffect } from "react";
-import BlogForm from "./BlogForm";
+import axios from "axios";
 import { useParams, useRouter } from "next/navigation";
-import { GETSingleBlog, UpdateBlog } from "@/services/blog.services";
 import { FormProvider, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { BlogFormType, BlogPostFormProps } from "@/types/blog.types";
-import { Loader2 } from "lucide-react";
 import { toast } from "react-toastify";
-import axios from "axios";
 import { useQueryClient } from "@tanstack/react-query";
-import { KEY } from "@/lib/Keys";
+import BlogForm from "./BlogForm";
+import { GETSingleBlog, UpdateBlog } from "@/services/blog.services";
+import { BlogFormType, BlogPostFormProps } from "@/types/blog.types";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
+import { buttonClass, PageLoader } from "@/components/admin/ui";
+import { KEY } from "@/lib/Keys";
 
 const EditBlog = () => {
-  const params = useParams();
+  const params = useParams<{ id: string }>();
   const router = useRouter();
-  const { data, isLoading } = GETSingleBlog(params?.id as string);
-  const { mutate, isPending } = UpdateBlog(params?.id as string);
   const queryClient = useQueryClient();
+  const { data, isLoading } = GETSingleBlog(params?.id ?? "");
+  const { mutate, isPending } = UpdateBlog(params?.id ?? "");
 
-  const form = useForm<BlogPostFormProps>({
-    resolver: zodResolver(BlogFormType),
-  });
+  const form = useForm<BlogPostFormProps>({ resolver: zodResolver(BlogFormType) });
 
   useEffect(() => {
     if (data) {
       form.reset({
-        ...data,
-        id: "",
-        title: data.title,
-        tags:
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          "tags" in data && Array.isArray((data as any).tags) ? (data as any).tags : [],
-        relatedPosts:
-          "relatedPosts" in data && Array.isArray(data.relatedPosts)
-            ? (data.relatedPosts as (string | undefined)[])
-            : [],
+        title: data.title ?? "",
+        excerpt: data.excerpt ?? "",
+        description: data.description ?? "",
+        author: data.author ?? "Maa Kali Hardware",
+        tags: Array.isArray(data.tags) ? data.tags : [],
+        image: data.image ?? "",
       });
     }
-  }, [data, form.reset]);
+  }, [data, form]);
 
-  const onSubmit = async () => {
-    const formData = form.getValues();
+  const onSubmit = (formData: BlogPostFormProps) => {
     mutate(formData, {
       onSuccess: () => {
-        toast.success("Blog post updated successfully!");
+        toast.success("Blog post updated");
         queryClient.invalidateQueries({ queryKey: [KEY.Blog] });
-        form.reset();
         router.push("/admin/blog");
       },
       onError: (error) => {
-        if (axios.isAxiosError(error) && error.response) {
-          toast.error(error.response.data?.error || "Something went wrong");
-        } else {
-          toast.error("Something went wrong");
-        }
+        toast.error(axios.isAxiosError(error) ? error.response?.data?.error ?? "Something went wrong" : "Something went wrong");
       },
     });
   };
 
   return (
     <div>
-      <AdminPageHeader eyebrow="CONTENT" title="Edit Blog Post" />
-      <FormProvider {...form}>
-        <form
-          onSubmit={form.handleSubmit(onSubmit)}
-          className="max-w-[1400px] mx-auto bg-white border border-border-light p-8 md:p-10 mb-10"
-        >
-          {isLoading ? (
-            <div className="flex justify-center py-16">
-              <Loader2 className="animate-spin text-forest h-8 w-8" />
-            </div>
-          ) : (
+      <AdminPageHeader eyebrow="CONTENT" title="Edit blog post" />
+      {isLoading || !data ? (
+        <PageLoader />
+      ) : (
+        <FormProvider {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)} className="bg-white border border-border-light p-6 md:p-8">
             <BlogForm />
-          )}
-          <button
-            disabled={isPending}
-            type="submit"
-            className="mt-8 w-full md:w-auto bg-forest hover:bg-mint hover:text-ink disabled:opacity-60 text-white font-extrabold px-10 py-3.5 transition-colors"
-          >
-            {isPending ? "Saving…" : "Update Blog Post"}
-          </button>
-        </form>
-      </FormProvider>
+            <div className="mt-8 flex gap-3">
+              <button type="submit" disabled={isPending} className={buttonClass.primary}>
+                {isPending ? "Saving…" : "Save changes"}
+              </button>
+              <button type="button" className={buttonClass.secondary} onClick={() => router.push("/admin/blog")}>
+                Cancel
+              </button>
+            </div>
+          </form>
+        </FormProvider>
+      )}
     </div>
   );
 };

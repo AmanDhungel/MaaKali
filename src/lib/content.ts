@@ -7,6 +7,7 @@ import Product from "@/models/Product";
 import Blog from "@/models/Blog";
 import { NOINDEX_POST_IDS, POST_REDIRECTS } from "@/data/contentPlan";
 import { secureUrl } from "@/lib/seo";
+import { sanitizePostHtml } from "@/lib/sanitize";
 
 export const OBJECT_ID = /^[a-f0-9]{24}$/i;
 
@@ -104,8 +105,9 @@ export function looksLikeWritingBrief(text: string): boolean {
  * bold-only paragraphs into real <h2> headings.
  */
 export function cleanPostHtml(html: string): string {
-  let out = (html || "")
-    .replace(/<p[^>]*data-f-id="pbf"[^>]*>[\s\S]*?<\/p>/gi, "")
+  // Allow-list sanitize first (also removes the Froala badge), so nothing
+  // unsafe can reach the page even for posts saved before sanitizing existed.
+  let out = sanitizePostHtml(html)
     .replace(/\s(?:style|id|data-[\w-]+)=(?:"[^"]*"|'[^']*')/gi, "")
     .replace(/(<br\s*\/?>\s*){2,}/gi, "<br>")
     .replace(/<p>\s*(?:<br\s*\/?>\s*)*<\/p>/gi, "")

@@ -1,18 +1,15 @@
 import { z } from "zod";
 
 export const BlogFormType = z.object({
-  id: z.string().optional(),
   _id: z.string().optional(),
-  title: z.string().min(1, "Title is required"),
-  excerpt: z.string().min(1, "Excerpt is required"),
-  description: z.string().min(1, "Description is required"),
-  author: z.string().min(1, "Author is required"),
-  tags: z.array(z.string()).min(1, "At least one tag is required"),
-  image: z.string().min(1, "Image is required"),
+  title: z.string().trim().min(3, "Title is too short").max(200),
+  excerpt: z.string().trim().min(10, "Write a summary of at least 10 characters").max(400),
+  description: z.string().min(1, "Content is required"),
+  author: z.string().trim().max(100).optional(),
+  tags: z.array(z.string()).max(20),
+  image: z.string().min(1, "A featured image is required"),
   createdAt: z.string().optional(),
-  relatedPosts: z
-    .array(z.string())
-    .min(1, "At least one related post is required"),
+  relatedPosts: z.array(z.string()).optional(),
 });
 
 export type BlogPostFormProps = z.infer<typeof BlogFormType>;

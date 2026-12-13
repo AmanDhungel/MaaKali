@@ -1,58 +1,51 @@
-import { NextRequest } from "next/server";
-import { requireAdmin } from "@/lib/auth";
-import connectionDB from "@/connectDB/connectionDB.js";
-import Blog from "@/models/Blog";
+import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
+import connectionDB from "@/connectDB/connectionDB";
+import Blog from "@/models/Blog";
+import { requireAdmin } from "@/lib/auth";
+import { readJson, serverError } from "@/lib/http";
+import { BlogInput } from "@/lib/validation";
+import { sanitizePostHtml } from "@/lib/sanitize";
 import { slugForNewPost } from "@/lib/content";
 
-export async function GET(req: NextRequest) {
+/** Admin list of posts, newest first (without the full content). */
+export async function GET() {
+  const denied = await requireAdmin();
+  if (denied) return denied;
   try {
     await connectionDB();
-    const blog = await Blog.find();
-    return new Response(JSON.stringify(blog), { status: 200 });
+    const posts = await Blog.find()
+      .select("title slug excerpt author tags image createdAt updatedAt")
+      .sort({ createdAt: -1 })
+      .lean();
+    return NextResponse.json(posts);
   } catch (error) {
-    return new Response(
-      JSON.stringify({ message: "Something went wrong", error }),
-      { status: 500 }
-    );
+    return serverError(error, "blog list");
   }
 }
 
-export async function POST(req: NextRequest) {
+export async function POST(req: Request) {
   const denied = await requireAdmin();
   if (denied) return denied;
-  await connectionDB();
-  const body = await req.json();
+  const body = await readJson(req, BlogInput, 400_000);
+  if (!body.ok) return body.response;
   try {
-    const {
+    await connectionDB();
+    const { title, excerpt, description, author, tags, image, relatedPosts } = body.data;
+    const blog = await Blog.create({
       title,
-      author,
-      description,
-      comments,
+      slug: await slugForNewPost(title),
       excerpt,
-      image,
-      tags,
-      relatedPosts,
-    } = body;
-    const blog = new Blog({
-      title,
-      slug: await slugForNewPost(title ?? ""),
-      description,
-      image,
-      tags,
+      description: sanitizePostHtml(description),
       author,
+      tags,
+      image,
       relatedPosts,
-      comments,
-      excerpt,
     });
-    await blog.save();
     // Refresh the cached blog list and sitemap right away.
     revalidatePath("/", "layout");
-    return new Response(JSON.stringify(blog), { status: 201 });
+    return NextResponse.json(blog, { status: 201 });
   } catch (error) {
-    return new Response(
-      JSON.stringify({ message: "Something went wrong", error }),
-      { status: 500 }
-    );
+    return serverError(error, "blog create");
   }
 }
