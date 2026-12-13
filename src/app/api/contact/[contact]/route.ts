@@ -1,55 +1,49 @@
 import connectionDB from "@/connectDB/connectionDB";
-import { requireAdmin } from "@/lib/auth";
 import Contact from "@/models/Contact";
 import { NextResponse } from "next/server";
+import { z } from "zod";
+import { requireAdmin } from "@/lib/auth";
+import { invalidId, isObjectId, notFound, readJson, serverError } from "@/lib/http";
 
-export async function DELETE(
-  req: Request,
-  { params }: { params: Promise<{ contact: string }> }
-) {
+type Params = { params: Promise<{ contact: string }> };
+
+const StatusSchema = z.object({
+  checked: z.union([z.boolean(), z.enum(["true", "false"])]).transform((v) => String(v)),
+});
+
+export async function DELETE(_req: Request, { params }: Params) {
   const denied = await requireAdmin();
   if (denied) return denied;
-  await connectionDB();
   const { contact } = await params;
+  if (!isObjectId(contact)) return invalidId();
   try {
-    const res = await Contact.findByIdAndDelete(contact);
-    return NextResponse.json({
-      message: "Contact deleted successfully",
-      data: res,
-      status: 200,
-    });
+    await connectionDB();
+    const deleted = await Contact.findByIdAndDelete(contact).lean();
+    if (!deleted) return notFound("Message");
+    return NextResponse.json({ message: "Message deleted" });
   } catch (error) {
-    return NextResponse.json({
-      message: "Contact not deleted",
-      data: null,
-      status: 500,
-    });
+    return serverError(error, "contact delete");
   }
 }
 
-export async function PATCH(
-  req: Request,
-  { params }: { params: Promise<{ contact: string }> }
-) {
+/** Mark a message as read or unread. */
+export async function PATCH(req: Request, { params }: Params) {
   const denied = await requireAdmin();
   if (denied) return denied;
-  await connectionDB();
   const { contact } = await params;
-  const body = await req.json();
-  const { checked } = body;
-  console.log(checked);
+  if (!isObjectId(contact)) return invalidId();
+  const body = await readJson(req, StatusSchema, 1_000);
+  if (!body.ok) return body.response;
   try {
-    const res = await Contact.findByIdAndUpdate(contact, { checked: checked });
-    return NextResponse.json({
-      message: "Status Change Successfully",
-      data: res,
-      status: 200,
-    });
+    await connectionDB();
+    const updated = await Contact.findByIdAndUpdate(
+      contact,
+      { checked: body.data.checked },
+      { returnDocument: "after" }
+    ).lean();
+    if (!updated) return notFound("Message");
+    return NextResponse.json({ message: "Status updated", data: updated });
   } catch (error) {
-    return NextResponse.json({
-      message: "Status could not be deleted",
-      data: null,
-      status: 500,
-    });
+    return serverError(error, "contact status");
   }
 }

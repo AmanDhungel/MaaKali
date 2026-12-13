@@ -1,79 +1,57 @@
-"use server";
 import { NextRequest, NextResponse } from "next/server";
-import { v4 as uuidv4 } from "uuid";
+import { randomUUID } from "crypto";
+import { z } from "zod";
 import { generateEsewaSignature } from "@/lib/generateEsewaSignature";
-function validateEnvironmentVariables() {
-  const requiredEnvVars = [
-    "NEXT_PUBLIC_ESEWA_MERCHANT_CODE",
-    "NEXT_ESEWA_SECRET_KEY",
-  ];
-  for (const envVar of requiredEnvVars) {
-    if (!process.env[envVar]) {
-      throw new Error(`Missing environment variable: ${envVar}`);
-    }
-  }
-}
-export async function POST(req: NextRequest) {
-  const origin = req.nextUrl.origin;
-  try {
-    validateEnvironmentVariables();
-    const paymentData: any = await req.json();
-    const { amount, productName, transactionId, method } = paymentData;
-    if (!amount || !productName || !transactionId || !method) {
-      console.error("Missing required fields:", paymentData);
-      return NextResponse.json(
-        { error: "Missing required fields" },
-        { status: 400 }
-      );
-    }
-    switch (method as any) {
-      case "esewa": {
-        console.log("Initiating eSewa payment");
-        const transactionUuid = `${Date.now()}-${uuidv4()}`;
-        const esewaConfig = {
-          amount: amount,
-          tax_amount: "0",
-          total_amount: amount,
-          transaction_uuid: transactionUuid,
-          product_code: process.env.NEXT_PUBLIC_ESEWA_MERCHANT_CODE,
-          product_service_charge: "0",
-          product_delivery_charge: "0",
-          success_url: `${origin}`,
-          failure_url: `${origin}`,
-          signed_field_names: "total_amount,transaction_uuid,product_code",
-        };
-        const signatureString = `total_amount=${esewaConfig.total_amount},transaction_uuid=${esewaConfig.transaction_uuid},product_code=${esewaConfig.product_code}`;
-        const signature = generateEsewaSignature(signatureString);
-        return NextResponse.json({
-          amount: amount,
-          esewaConfig: {
-            ...esewaConfig,
-            signature,
-            product_service_charge: Number(esewaConfig.product_service_charge),
-            product_delivery_charge: Number(
-              esewaConfig.product_delivery_charge
-            ),
-            tax_amount: Number(esewaConfig.tax_amount),
-            total_amount: Number(esewaConfig.total_amount),
-          },
-        });
-      }
+import { apiError, readJson, serverError } from "@/lib/http";
+import { limitByIp } from "@/lib/rateLimit";
 
-      default:
-        console.error("Invalid payment method:", method);
-        return NextResponse.json(
-          { error: "Invalid payment method" },
-          { status: 400 }
-        );
-    }
-  } catch (err) {
-    console.error("Payment API Error:", err);
-    return NextResponse.json(
-      {
-        error: "Error creating payment session",
-        details: err instanceof Error ? err.message : "Unknown error",
-      },
-      { status: 500 }
+const PaymentSchema = z.object({
+  method: z.literal("esewa"),
+  amount: z.coerce.number().positive("Amount must be more than zero").max(10_000_000),
+  productName: z.string().trim().min(1).max(200),
+  transactionId: z.string().trim().max(100).optional(),
+});
+
+export async function POST(req: NextRequest) {
+  const limited = await limitByIp(req, "payment", 20, 10 * 60);
+  if (limited) return limited;
+
+  if (!process.env.NEXT_PUBLIC_ESEWA_MERCHANT_CODE || !process.env.NEXT_ESEWA_SECRET_KEY) {
+    console.error("eSewa environment variables are missing");
+    return apiError(500, "Online payment is not available right now.");
+  }
+
+  const body = await readJson(req, PaymentSchema, 2_000);
+  if (!body.ok) return body.response;
+
+  try {
+    const origin = req.nextUrl.origin;
+    // One canonical string, used both in the signature and in the form
+    // eSewa receives; they must match exactly or eSewa rejects the payment.
+    const amount = String(Math.round(body.data.amount * 100) / 100);
+    const transactionUuid = `${Date.now()}-${randomUUID()}`;
+    const productCode = process.env.NEXT_PUBLIC_ESEWA_MERCHANT_CODE;
+    const signature = generateEsewaSignature(
+      `total_amount=${amount},transaction_uuid=${transactionUuid},product_code=${productCode}`
     );
+
+    return NextResponse.json({
+      amount,
+      esewaConfig: {
+        amount,
+        tax_amount: 0,
+        total_amount: amount,
+        transaction_uuid: transactionUuid,
+        product_code: productCode,
+        product_service_charge: 0,
+        product_delivery_charge: 0,
+        success_url: origin,
+        failure_url: origin,
+        signed_field_names: "total_amount,transaction_uuid,product_code",
+        signature,
+      },
+    });
+  } catch (error) {
+    return serverError(error, "initiate payment");
   }
 }

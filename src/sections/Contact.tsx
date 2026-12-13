@@ -113,7 +113,12 @@ const ContactUsSectionContent = () => {
             <p className="text-body-muted text-[14.5px] mb-7">
               We usually reply the same day during business hours.
             </p>
-            <form className="flex flex-col gap-[18px]" onSubmit={handleSubmit(onSubmit)}>
+            <form className="relative flex flex-col gap-[18px]" onSubmit={handleSubmit(onSubmit)}>
+              {/* Spam trap: hidden from people, bots fill it in. */}
+              <div aria-hidden="true" className="absolute -left-[9999px] w-px h-px overflow-hidden">
+                <label htmlFor="website">Leave this field empty</label>
+                <input id="website" type="text" tabIndex={-1} autoComplete="off" {...register("website")} />
+              </div>
               <div className="flex flex-col gap-2">
                 <label htmlFor="name" className="text-[12.5px] font-bold tracking-[.04em] text-ink">
                   FULL NAME *

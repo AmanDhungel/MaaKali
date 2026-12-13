@@ -104,9 +104,7 @@ export default function EsewaPayment() {
         failure_url: paymentData.esewaConfig.failure_url,
         signed_field_names: paymentData.esewaConfig.signed_field_names,
         signature: paymentData.esewaConfig.signature,
-      };
-      console.log({ esewaPayload });
-      Object.entries(esewaPayload).forEach(([key, value]) => {
+      };      Object.entries(esewaPayload).forEach(([key, value]) => {
         const input = document.createElement("input");
         input.type = "hidden";
         input.name = key;

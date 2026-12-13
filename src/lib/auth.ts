@@ -54,13 +54,13 @@ export function sessionCookieOptions(maxAge: number) {
  */
 export async function checkSession(
   getCookie: (name: string) => string | undefined
-): Promise<{ ok: boolean; refreshedAccessToken?: string }> {
-  if (await verify(getCookie(ACCESS_COOKIE), process.env.NEXT_ACCESS_TOKEN_SECRET)) {
-    return { ok: true };
-  }
+): Promise<{ ok: boolean; userId?: string; refreshedAccessToken?: string }> {
+  const access = await verify(getCookie(ACCESS_COOKIE), process.env.NEXT_ACCESS_TOKEN_SECRET);
+  if (access?._id) return { ok: true, userId: String(access._id) };
   const refresh = await verify(getCookie(REFRESH_COOKIE), process.env.NEXT_REFRESH_TOKEN_SECRET);
   if (!refresh?._id) return { ok: false };
-  return { ok: true, refreshedAccessToken: await signAccessToken(String(refresh._id)) };
+  const userId = String(refresh._id);
+  return { ok: true, userId, refreshedAccessToken: await signAccessToken(userId) };
 }
 
 /**
@@ -73,4 +73,14 @@ export async function requireAdmin(): Promise<Response | null> {
   const session = await checkSession((name) => store.get(name)?.value);
   if (session.ok) return null;
   return Response.json({ message: "Unauthorized", error: "Please log in again." }, { status: 401 });
+}
+
+/** Like requireAdmin, but also returns who is signed in (for audit fields). */
+export async function getAdmin(): Promise<{ userId: string } | { response: Response }> {
+  const store = await cookies();
+  const session = await checkSession((name) => store.get(name)?.value);
+  if (session.ok && session.userId) return { userId: session.userId };
+  return {
+    response: Response.json({ message: "Unauthorized", error: "Please log in again." }, { status: 401 }),
+  };
 }

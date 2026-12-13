@@ -7,7 +7,9 @@ export const ContactFormType = z.object({
     .string()
     .min(10, "Phonenumber must be 10 digits and is required")
     .max(10, "Phonenumber must be 10 digits"),
-  message: z.string().min(1, "Message is required"),
+  message: z.string().min(1, "Message is required").max(3000, "Message is too long"),
+  // Honeypot: left empty by people, filled in by spam bots.
+  website: z.string().optional(),
 });
 
 export type ContactFormProps = z.infer<typeof ContactFormType>;

@@ -2,6 +2,7 @@ import connectionDB from "@/connectDB/connectionDB";
 import User from "@/models/User";
 import bcrypt from "bcryptjs";
 import { NextResponse } from "next/server";
+import { z } from "zod";
 import {
   ACCESS_COOKIE,
   ACCESS_TTL_SECONDS,
@@ -11,10 +12,21 @@ import {
   signAccessToken,
   signRefreshToken,
 } from "@/lib/auth";
+import { clientIp, readJson, serverError } from "@/lib/http";
+import { hit, reset, tooManyRequests } from "@/lib/rateLimit";
 
 // Same answer for an unknown email and a wrong password, so the form
 // cannot be used to find out which emails have admin accounts.
 const INVALID_LOGIN = { error: "Invalid email or password" };
+
+// Compared against when the email is unknown, so both cases take the same
+// time and response timing does not reveal which emails exist.
+const DUMMY_HASH = "$2b$10$CwTycUXWue0Thq9StjUM0uJ8.ZsZWj4zK7Ih8Kq8l5G8dvlV5xYtW";
+
+const LoginSchema = z.object({
+  email: z.string().trim().toLowerCase().email().max(200),
+  password: z.string().min(1).max(200),
+});
 
 export async function POST(request: Request) {
   if (!process.env.NEXT_ACCESS_TOKEN_SECRET || !process.env.NEXT_REFRESH_TOKEN_SECRET) {
@@ -22,18 +34,33 @@ export async function POST(request: Request) {
     return NextResponse.json({ message: "Server configuration error" }, { status: 500 });
   }
 
+  const ipKey = `login-ip:${clientIp(request)}`;
   try {
-    await connectionDB();
-    const { email, password } = await request.json();
-    if (typeof email !== "string" || typeof password !== "string") {
-      return NextResponse.json(INVALID_LOGIN, { status: 401 });
+    // Brute-force protection: 5 attempts per 15 minutes per IP.
+    const ipLimit = await hit(ipKey, 5, 15 * 60);
+    if (!ipLimit.ok) {
+      return tooManyRequests(ipLimit, "Too many login attempts. Please wait and try again.");
     }
 
-    const user = await User.findOne({ email });
-    const isPasswordValid = user ? await bcrypt.compare(password, user.password) : false;
+    const body = await readJson(request, LoginSchema, 2_000);
+    if (!body.ok) return NextResponse.json(INVALID_LOGIN, { status: 401 });
+    const { email, password } = body.data;
+
+    // And 10 attempts per hour per account, from any IP.
+    const accountKey = `login-account:${email}`;
+    const accountLimit = await hit(accountKey, 10, 60 * 60);
+    if (!accountLimit.ok) {
+      return tooManyRequests(accountLimit, "Too many login attempts. Please wait and try again.");
+    }
+
+    await connectionDB();
+    const user = await User.findOne({ email }).select("+password").lean<{ _id: unknown; password: string }>();
+    const isPasswordValid = await bcrypt.compare(password, user?.password ?? DUMMY_HASH);
     if (!user || !isPasswordValid) {
       return NextResponse.json(INVALID_LOGIN, { status: 401 });
     }
+
+    await Promise.all([reset(ipKey), reset(accountKey)]);
 
     const userId = String(user._id);
     const response = NextResponse.json({ message: "Logged in successfully", status: 200 });
@@ -50,7 +77,6 @@ export async function POST(request: Request) {
     );
     return response;
   } catch (error) {
-    console.error("error from login", error);
-    return NextResponse.json({ message: "Something went wrong" }, { status: 500 });
+    return serverError(error, "login");
   }
 }
