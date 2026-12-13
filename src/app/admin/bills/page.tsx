@@ -124,7 +124,12 @@ export default function BillsPage() {
                       <div className="font-semibold">{b.customerSnapshot.name}</div>
                       <div className="text-xs text-body-muted">{b.customerSnapshot.phone}</div>
                     </td>
-                    <td className="px-4 py-3 text-right tabular-nums font-semibold">{formatMoney(b.total)}</td>
+                    <td className="px-4 py-3 text-right tabular-nums font-semibold">
+                      {formatMoney(b.netTotal ?? b.total)}
+                      {(b.returnedAmount ?? 0) > 0 && (
+                        <div className="text-xs font-normal text-body-muted">after {formatMoney(b.returnedAmount)} returned</div>
+                      )}
+                    </td>
                     <td className="px-4 py-3 text-right tabular-nums">{formatMoney(b.paidAmount)}</td>
                     <td className={`px-4 py-3 text-right tabular-nums ${b.dueAmount > 0 ? "text-red-600 font-bold" : ""}`}>
                       {formatMoney(b.dueAmount)}

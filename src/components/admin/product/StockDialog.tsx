@@ -14,6 +14,7 @@ export const STOCK_REASON_LABELS: Record<string, string> = {
   damaged: "Damaged / lost",
   sale: "Sold on bill",
   "sale-cancelled": "Bill cancelled",
+  return: "Returned by customer",
 };
 
 type Mode = "add" | "remove" | "set";

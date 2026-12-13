@@ -4,11 +4,12 @@ import { useState } from "react";
 import { useParams } from "next/navigation";
 import { toast } from "react-toastify";
 import { Loader2 } from "lucide-react";
-import { ArrowLeft, Copy, DollarSign, Printer, XCircle } from "react-feather";
+import { ArrowLeft, Copy, CornerUpLeft, DollarSign, Printer, XCircle } from "react-feather";
 import { BillStatusBadge } from "./BillStatus";
+import ReturnDialog from "./ReturnDialog";
 import { Field, Modal, PageLoader, buttonClass, inputClass } from "@/components/admin/ui";
 import { useAddPayment, useBill, useCancelBill } from "@/services/bill.services";
-import { amountInWords } from "@/lib/billMath";
+import { amountInWords, returnedQuantity } from "@/lib/billMath";
 import { formatDate, formatDateTime, formatMoney, formatNumber } from "@/lib/format";
 import { errorMessage } from "@/helper/errorMessage";
 import { BUSINESS, SITE_NAME } from "@/lib/seo";
@@ -21,6 +22,7 @@ export default function BillView() {
   const cancelBill = useCancelBill(id);
   const [payOpen, setPayOpen] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
+  const [returnOpen, setReturnOpen] = useState(false);
   const [amount, setAmount] = useState("");
   const [method, setMethod] = useState("cash");
   const [note, setNote] = useState("");
@@ -29,6 +31,11 @@ export default function BillView() {
   if (isLoading || !bill) return <PageLoader />;
   const cancelled = bill.status === "cancelled";
   const isVatBill = bill.vatRate > 0;
+  const returns = bill.returns ?? [];
+  const returned = bill.returnedAmount ?? 0;
+  const refunded = bill.refundedAmount ?? 0;
+  const netTotal = bill.netTotal ?? bill.total;
+  const canReturn = !cancelled && bill.items.some((item, i) => returnedQuantity(bill, i) < item.quantity - 1e-9);
 
   return (
     <div>
@@ -57,6 +64,11 @@ export default function BillView() {
               <DollarSign className="h-4 w-4" /> Record payment
             </button>
           )}
+          {canReturn && (
+            <button type="button" onClick={() => setReturnOpen(true)} className={buttonClass.secondary}>
+              <CornerUpLeft className="h-4 w-4" /> Return items
+            </button>
+          )}
           <Link href={`/admin/bills/new?duplicate=${bill._id}`} className={buttonClass.secondary}>
             <Copy className="h-4 w-4" /> Duplicate
           </Link>
@@ -70,7 +82,7 @@ export default function BillView() {
 
       {cancelled && (
         <div className="no-print bg-[#FDE7E7] border border-red-200 text-[#B42318] p-4 mb-6 text-sm">
-          Cancelled on {formatDateTime(bill.cancelledAt)}. Reason: {bill.cancelReason}. Stock from this bill was put back.
+          Cancelled on {formatDateTime(bill.cancelledAt)}. Reason: {bill.cancelReason}. Stock still out on this bill was put back.
           {bill.paidAmount > 0 && ` ${formatMoney(bill.paidAmount)} had been received; refund it if needed.`}
         </div>
       )}
@@ -133,20 +145,30 @@ export default function BillView() {
             </tr>
           </thead>
           <tbody>
-            {bill.items.map((item, i) => (
-              <tr key={i} className="border-b border-border-light align-top">
-                <td className="py-2 pr-2 text-body-muted">{i + 1}</td>
-                <td className="py-2 pr-2">{item.name}</td>
-                <td className="py-2 px-2 text-right whitespace-nowrap tabular-nums">
-                  {formatNumber(item.quantity)} {item.unit}
-                </td>
-                <td className="py-2 px-2 text-right tabular-nums">{formatMoney(item.rate)}</td>
-                <td className="py-2 px-2 text-right tabular-nums">
-                  {item.discountPercent ? `${formatNumber(item.discountPercent)}%` : item.discount ? formatMoney(item.discount) : "–"}
-                </td>
-                <td className="py-2 pl-2 text-right font-semibold tabular-nums">{formatMoney(item.amount)}</td>
-              </tr>
-            ))}
+            {bill.items.map((item, i) => {
+              const back = returnedQuantity(bill, i);
+              return (
+                <tr key={i} className="border-b border-border-light align-top">
+                  <td className="py-2 pr-2 text-body-muted">{i + 1}</td>
+                  <td className="py-2 pr-2">
+                    {item.name}
+                    {back > 0 && (
+                      <div className="text-[12px] text-body-muted">
+                        Returned {formatNumber(back)} {item.unit}
+                      </div>
+                    )}
+                  </td>
+                  <td className="py-2 px-2 text-right whitespace-nowrap tabular-nums">
+                    {formatNumber(item.quantity)} {item.unit}
+                  </td>
+                  <td className="py-2 px-2 text-right tabular-nums">{formatMoney(item.rate)}</td>
+                  <td className="py-2 px-2 text-right tabular-nums">
+                    {item.discountPercent ? `${formatNumber(item.discountPercent)}%` : item.discount ? formatMoney(item.discount) : "–"}
+                  </td>
+                  <td className="py-2 pl-2 text-right font-semibold tabular-nums">{formatMoney(item.amount)}</td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
 
@@ -188,8 +210,20 @@ export default function BillView() {
               <dt>Total</dt>
               <dd className="tabular-nums">{formatMoney(bill.total)}</dd>
             </div>
+            {returned > 0 && (
+              <>
+                <div className="flex justify-between">
+                  <dt className="text-body-muted">Returned</dt>
+                  <dd className="tabular-nums">− {formatMoney(returned)}</dd>
+                </div>
+                <div className="flex justify-between font-bold">
+                  <dt>Net total</dt>
+                  <dd className="tabular-nums">{formatMoney(netTotal)}</dd>
+                </div>
+              </>
+            )}
             <div className="flex justify-between">
-              <dt className="text-body-muted">Paid</dt>
+              <dt className="text-body-muted">{refunded > 0 ? "Paid (after refunds)" : "Paid"}</dt>
               <dd className="tabular-nums">{formatMoney(bill.paidAmount)}</dd>
             </div>
             {!cancelled && (
@@ -212,6 +246,31 @@ export default function BillView() {
                     {p.note ? ` · ${p.note}` : ""}
                   </span>
                   <span className="tabular-nums">{formatMoney(p.amount)}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {returns.length > 0 && (
+          <section className="mt-6 pt-4 border-t border-border-light">
+            <div className="text-[11px] font-bold tracking-[.1em] text-body-muted uppercase mb-2">Items returned</div>
+            <ul className="space-y-2.5">
+              {returns.map((r) => (
+                <li key={r._id}>
+                  <div className="flex justify-between gap-4">
+                    <span>
+                      {formatDate(r.date)} · {r.items.map((it) => `${formatNumber(it.quantity)} ${it.unit} ${it.name}`).join(", ")}
+                      {r.note ? ` · ${r.note}` : ""}
+                    </span>
+                    <span className="tabular-nums whitespace-nowrap">− {formatMoney(r.total)}</span>
+                  </div>
+                  {r.refundAmount > 0 && (
+                    <div className="flex justify-between gap-4 text-body-muted text-[12.5px]">
+                      <span>Refunded by {PAYMENT_METHOD_LABELS[r.refundMethod] ?? r.refundMethod}</span>
+                      <span className="tabular-nums">{formatMoney(r.refundAmount)}</span>
+                    </div>
+                  )}
                 </li>
               ))}
             </ul>
@@ -270,6 +329,8 @@ export default function BillView() {
           </div>
         </div>
       </Modal>
+
+      <ReturnDialog bill={bill} open={returnOpen} onOpenChange={setReturnOpen} />
 
       {/* Cancel bill */}
       <Modal
