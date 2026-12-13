@@ -25,7 +25,7 @@ export const EMPTY_PRODUCT: ProductInputValues = {
   inStock: true,
   published: false,
   isProductNew: false,
-  image: "",
+  images: [],
   description: "",
   features: [],
   specifications: "",

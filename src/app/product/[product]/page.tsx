@@ -36,7 +36,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
     title: `${product.displayName} Price in Nepal`,
     description: `${product.displayName} price in Nepal: Rs. ${price}. Buy at ${SITE_NAME}, Radhe Radhe, Bhaktapur. Call to check stock or order by phone.`,
     path: `/product/${product.slug}`,
-    images: [product.image],
+    images: product.images,
     // Placeholder records stay reachable but out of Google until fixed.
     noindex: !product.listed,
   });
@@ -62,7 +62,7 @@ export default async function SingleProductPage({ params }: Params) {
     url,
     sku: product._id,
     name: product.displayName,
-    image: product.image,
+    image: product.images.length ? product.images : undefined,
     description:
       product.description ||
       `${product.displayName}, sold at ${SITE_NAME} in Radhe Radhe, Bhaktapur.`,

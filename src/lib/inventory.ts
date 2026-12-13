@@ -19,6 +19,7 @@ export interface ProductDoc {
   lowStockAt?: number;
   published?: boolean;
   image?: string;
+  images?: string[];
   description?: string;
   features?: string[] | string;
   specifications?: string;
@@ -27,6 +28,12 @@ export interface ProductDoc {
   slug?: string;
   createdAt?: Date;
   updatedAt?: Date;
+}
+
+/** All photos of a product, main first (older records only have "image"). */
+export function productImages(p: Pick<ProductDoc, "image" | "images">): string[] {
+  const list = p.images?.length ? p.images : p.image ? [p.image] : [];
+  return list.filter(Boolean).map((u) => u.replace(/^http:\/\//, "https://"));
 }
 
 export type StockStatus = "untracked" | "out" | "low" | "in";
@@ -54,7 +61,8 @@ export function toAdminProduct(p: ProductDoc) {
     lowStockAt: p.lowStockAt ?? 5,
     stockStatus: stockStatus(p),
     published: p.published !== false,
-    image: (p.image ?? "").replace(/^http:\/\//, "https://"),
+    image: productImages(p)[0] ?? "",
+    images: productImages(p),
     description: p.description ?? "",
     features: Array.isArray(p.features)
       ? p.features
@@ -81,7 +89,8 @@ export function productFields(input: ProductInputData) {
     costPrice: input.costPrice,
     lowStockAt: input.lowStockAt,
     published: input.published,
-    image: input.image,
+    images: input.images,
+    image: input.images[0] ?? "",
     description: input.description,
     features: input.features,
     specifications: input.specifications,

@@ -33,6 +33,8 @@ const optionalMoney = z.preprocess(
 );
 const quantity = z.coerce.number({ message: "Enter a number" }).min(0, "Cannot be negative").max(1_000_000);
 
+export const MAX_PRODUCT_PHOTOS = 3;
+
 export const PRODUCT_UNITS = ["pcs", "set", "pair", "box", "bag", "kg", "litre", "m", "ft", "sq ft", "roll", "packet"] as const;
 
 /** Shared by the admin form and the API, so both enforce the same rules. */
@@ -53,7 +55,11 @@ export const ProductInput = z
     inStock: z.boolean().default(true),
     published: z.boolean().default(false),
     isProductNew: z.boolean().default(false),
-    image: imageUrl.default(""),
+    // Up to 3 photos, main photo first.
+    images: z
+      .array(imageUrl.refine((u) => u !== "", "Upload the photo again"))
+      .max(MAX_PRODUCT_PHOTOS, `Up to ${MAX_PRODUCT_PHOTOS} photos`)
+      .default([]),
     description: z.string().trim().max(5000).default(""),
     features: z.array(z.string().trim().min(1).max(120)).max(20).default([]),
     specifications: z.string().trim().max(2000).default(""),
@@ -61,8 +67,8 @@ export const ProductInput = z
   .superRefine((p, ctx) => {
     // A product page on the website needs a photo and real content;
     // stock-only items can stay bare.
-    if (p.published && !p.image) {
-      ctx.addIssue({ code: "custom", path: ["image"], message: "Add a photo before showing it on the website" });
+    if (p.published && p.images.length === 0) {
+      ctx.addIssue({ code: "custom", path: ["images"], message: "Add a photo before showing it on the website" });
     }
     if (p.published && p.description.length < 60) {
       ctx.addIssue({

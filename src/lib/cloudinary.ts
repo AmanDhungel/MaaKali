@@ -146,7 +146,7 @@ export async function deleteImagesIfUnused(
       const pathPattern = new RegExp(escapeRegex(url.replace(/^https?:\/\//, "")));
       const [productUse, blogUse] = await Promise.all([
         Product.exists({
-          image: { $in: variants },
+          $or: [{ image: { $in: variants } }, { images: { $in: variants } }],
           ...(exclude.productId ? { _id: { $ne: exclude.productId } } : {}),
         }),
         Blog.exists({
@@ -193,7 +193,7 @@ export async function deleteOrphanUploads(): Promise<{ checked: number; deleted:
     const pathPattern = new RegExp(escapeRegex(url.replace(/^https?:\/\//, "")));
     const variants = urlVariants(url);
     const used =
-      (await Product.exists({ image: { $in: variants } })) ||
+      (await Product.exists({ $or: [{ image: { $in: variants } }, { images: { $in: variants } }] })) ||
       (await Blog.exists({ $or: [{ image: { $in: variants } }, { description: pathPattern }] }));
     if (!used && (await destroyImage(publicId))) deleted++;
   }

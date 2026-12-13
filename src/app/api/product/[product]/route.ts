@@ -7,7 +7,7 @@ import { getAdmin } from "@/lib/auth";
 import { invalidId, isObjectId, notFound, readJson } from "@/lib/http";
 import { ProductInput } from "@/lib/validation";
 import { errorResponse, HttpError, withTransaction } from "@/lib/db";
-import { productFields, toAdminProduct, type ProductDoc } from "@/lib/inventory";
+import { productFields, productImages, toAdminProduct, type ProductDoc } from "@/lib/inventory";
 import { currentProductSlug } from "@/lib/content";
 import { deleteImagesIfUnused } from "@/lib/cloudinary";
 
@@ -77,9 +77,10 @@ export async function PATCH(req: Request, { params }: Params) {
       return { before, after: existing.toObject() as ProductDoc };
     });
 
-    if (before.image && before.image !== after.image) {
-      await deleteImagesIfUnused([before.image], { productId: product });
-    }
+    // Photos removed or replaced in this edit.
+    const kept = new Set(productImages(after));
+    const removed = productImages(before).filter((url) => !kept.has(url));
+    if (removed.length) await deleteImagesIfUnused(removed, { productId: product });
     revalidatePath("/", "layout");
     return NextResponse.json(toAdminProduct(after));
   } catch (error) {
@@ -98,7 +99,7 @@ export async function DELETE(_req: Request, { params }: Params) {
     if (!deleted) return notFound("Product");
     // Bills keep their own copy of item names and prices, and the stock
     // history keeps the product name, so both stay readable.
-    await deleteImagesIfUnused([deleted.image], { productId: product });
+    await deleteImagesIfUnused(productImages(deleted), { productId: product });
     revalidatePath("/", "layout");
     return NextResponse.json({ message: "Product deleted" });
   } catch (error) {

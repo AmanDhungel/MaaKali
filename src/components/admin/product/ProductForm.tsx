@@ -2,9 +2,9 @@
 import { useState } from "react";
 import { Controller, useFormContext, useWatch } from "react-hook-form";
 import { Plus, X } from "react-feather";
-import ImageUploader from "@/components/admin/ImageUploader";
+import MultiImageUploader from "@/components/admin/MultiImageUploader";
 import { Field, Section, Switch, inputClass } from "@/components/admin/ui";
-import { PRODUCT_UNITS, type ProductInputValues } from "@/lib/validation";
+import { MAX_PRODUCT_PHOTOS, PRODUCT_UNITS, type ProductInputValues } from "@/lib/validation";
 import { useProducts } from "@/services/product.services";
 
 const DEFAULT_CATEGORIES = [
@@ -158,12 +158,17 @@ export default function ProductForm({ stockAlreadyTracked = false }: { stockAlre
           {published && (
             <>
               <div className="flex flex-col gap-1.5">
-                <span className="text-[11.5px] font-bold tracking-[.06em] text-ink/70 uppercase">Photo</span>
+                <span className="text-[11.5px] font-bold tracking-[.06em] text-ink/70 uppercase">Photos</span>
                 <Controller
                   control={form.control}
-                  name="image"
+                  name="images"
                   render={({ field }) => (
-                    <ImageUploader value={field.value} onChange={field.onChange} folder="products" error={err("image")} />
+                    <MultiImageUploader
+                      value={field.value ?? []}
+                      onChange={field.onChange}
+                      max={MAX_PRODUCT_PHOTOS}
+                      error={err("images")}
+                    />
                   )}
                 />
               </div>

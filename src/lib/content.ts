@@ -170,7 +170,10 @@ export interface PublicProduct {
   rating: string;
   inStock: string;
   isProductNew: string;
+  /** Main photo (same as images[0]). */
   image: string;
+  /** All photos, main first (up to 3). */
+  images: string[];
   description: string;
   features: string;
   specifications: string;
@@ -195,6 +198,7 @@ interface RawProduct {
   inStock?: string;
   isProductNew?: string;
   image?: string;
+  images?: string[];
   description?: string;
   features?: string[] | string;
   specifications?: string;
@@ -240,7 +244,8 @@ function toPublicProduct(p: RawProduct, slug: string): PublicProduct {
     inStock:
       typeof p.stock === "number" ? String(p.stock > 0) : String(p.inStock ?? "true"),
     isProductNew: String(p.isProductNew ?? "false"),
-    image: secureUrl(p.image),
+    image: secureUrl(p.images?.[0] || p.image),
+    images: (p.images?.length ? p.images : p.image ? [p.image] : []).filter(Boolean).map((u) => secureUrl(u)),
     description,
     features: featureList.join(", "),
     specifications: specList.length ? specText : "",

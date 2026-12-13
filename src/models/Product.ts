@@ -25,6 +25,9 @@ const productSchema = new mongoose.Schema(
 
     // Shown on the public website? Stock-only items stay private.
     published: { type: Boolean, default: true },
+    // Up to 3 photos; the first is the main one. "image" mirrors images[0]
+    // so older code and records keep working.
+    images: { type: [String], default: [] },
     image: { type: String, default: "" },
     description: { type: String, default: "" },
     features: [{ type: String }],

@@ -16,6 +16,7 @@ interface Props {
 const ProductDetailClient = ({ product, related }: Props) => {
   const addToCart = useProductStore((state) => state.addToCart);
   const [quantity, setQuantity] = useState(1);
+  const [activePhoto, setActivePhoto] = useState(0);
   const [activeTab, setActiveTab] = useState<"description" | "specifications">(
     "description"
   );
@@ -38,12 +39,37 @@ const ProductDetailClient = ({ product, related }: Props) => {
       <main className="max-w-[1320px] mx-auto px-[6vw] py-12 grid grid-cols-1 lg:grid-cols-2 gap-12">
         <div>
           <div className="bg-white border border-border-light aspect-square flex items-center justify-center overflow-hidden">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src={product.image}
-              alt={product.displayName}
+              src={product.images[activePhoto] ?? product.image}
+              alt={
+                activePhoto === 0
+                  ? product.displayName
+                  : `${product.displayName}, photo ${activePhoto + 1} of ${product.images.length}`
+              }
               className="w-full h-full object-cover"
             />
           </div>
+          {product.images.length > 1 && (
+            <div className="grid grid-cols-4 gap-3 mt-3" role="tablist" aria-label="Product photos">
+              {product.images.map((src, i) => (
+                <button
+                  key={src}
+                  type="button"
+                  role="tab"
+                  aria-selected={i === activePhoto}
+                  aria-label={`Show photo ${i + 1}`}
+                  onClick={() => setActivePhoto(i)}
+                  className={`aspect-square bg-white border-2 overflow-hidden transition-colors ${
+                    i === activePhoto ? "border-forest" : "border-border-light hover:border-ink/40"
+                  }`}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={src} alt="" loading="lazy" className="w-full h-full object-cover" />
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         <div>

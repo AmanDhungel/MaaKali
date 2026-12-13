@@ -38,7 +38,7 @@ const EditProduct = () => {
       inStock: product.inStock,
       published: product.published,
       isProductNew: product.isProductNew,
-      image: product.image,
+      images: product.images,
       description: product.description,
       features: product.features,
       specifications: product.specifications,
