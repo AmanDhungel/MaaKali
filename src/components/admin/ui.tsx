@@ -242,6 +242,58 @@ export function ConfirmButton({
   );
 }
 
+/** On/off switch with a label and explanation. */
+export function Switch({
+  checked,
+  onChange,
+  label,
+  description,
+  disabled = false,
+}: {
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  label: string;
+  description?: string;
+  disabled?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      disabled={disabled}
+      onClick={() => onChange(!checked)}
+      className="flex items-start gap-3 text-left disabled:opacity-60"
+    >
+      <span
+        className={`mt-0.5 relative inline-flex h-6 w-11 shrink-0 items-center transition-colors ${
+          checked ? "bg-forest" : "bg-border-light"
+        }`}
+      >
+        <span
+          className={`inline-block h-5 w-5 bg-white shadow transition-transform ${
+            checked ? "translate-x-[22px]" : "translate-x-0.5"
+          }`}
+        />
+      </span>
+      <span>
+        <span className="block text-sm font-bold text-ink">{label}</span>
+        {description && <span className="block text-xs text-body-muted mt-0.5">{description}</span>}
+      </span>
+    </button>
+  );
+}
+
+export function Section({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
+  return (
+    <section className="bg-white border border-border-light p-6">
+      <h2 className="text-[17px] font-black text-ink">{title}</h2>
+      {description && <p className="text-body-muted text-sm mt-0.5">{description}</p>}
+      <div className="mt-5">{children}</div>
+    </section>
+  );
+}
+
 export function Pagination({
   page,
   pages,

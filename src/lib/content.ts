@@ -178,6 +178,8 @@ export interface PublicProduct {
   specList: { name: string; value: string }[];
   /** False for placeholder records: hidden from lists, noindexed. */
   listed: boolean;
+  /** False for stock-only items: no public page at all. */
+  published: boolean;
   updatedAt: string;
 }
 
@@ -196,6 +198,8 @@ interface RawProduct {
   description?: string;
   features?: string[] | string;
   specifications?: string;
+  stock?: number | null;
+  published?: boolean;
   updatedAt?: Date | string;
 }
 
@@ -232,7 +236,9 @@ function toPublicProduct(p: RawProduct, slug: string): PublicProduct {
     originalPrice:
       p.originalPrice != null && p.originalPrice !== "" ? String(p.originalPrice) : undefined,
     rating: String(p.rating ?? ""),
-    inStock: String(p.inStock ?? "true"),
+    // Tracked stock decides availability; otherwise the manual flag.
+    inStock:
+      typeof p.stock === "number" ? String(p.stock > 0) : String(p.inStock ?? "true"),
     isProductNew: String(p.isProductNew ?? "false"),
     image: secureUrl(p.image),
     description,
@@ -240,14 +246,20 @@ function toPublicProduct(p: RawProduct, slug: string): PublicProduct {
     specifications: specList.length ? specText : "",
     featureList,
     specList,
-    listed: !isJunkText(p.description) && !isJunkText(p.name),
+    listed: p.published !== false && !isJunkText(p.description) && !isJunkText(p.name),
+    published: p.published !== false,
     updatedAt: p.updatedAt ? new Date(p.updatedAt).toISOString() : idTime(id),
   };
 }
 
 async function loadProducts() {
   await connectionDB();
-  const docs = (await Product.find().lean()) as unknown as RawProduct[];
+  // All products are loaded so slugs stay unique, but private fields such
+  // as cost price are never selected. Stock-only items are filtered out in
+  // getProducts below, so they never reach the public site.
+  const docs = (await Product.find()
+    .select("-costPrice -lowStockAt")
+    .lean()) as unknown as RawProduct[];
   const { byId, bySlug } = assignSlugs(
     docs.map((d) => ({ id: d._id.toString(), slug: d.slug, base: productDisplayName(d) })),
     "product"
@@ -255,11 +267,12 @@ async function loadProducts() {
   return { docs, byId, bySlug };
 }
 
-/** All products (listed and unlisted), newest first. Empty if the DB is down. */
+/** Website products (listed and unlisted), newest first. Empty if the DB is down. */
 export const getProducts = cache(async (): Promise<PublicProduct[]> => {
   try {
     const { docs, byId } = await loadProducts();
     return docs
+      .filter((d) => d.published !== false)
       .map((d) => toPublicProduct(d, byId.get(d._id.toString())!))
       .sort((a, b) => b._id.localeCompare(a._id));
   } catch {

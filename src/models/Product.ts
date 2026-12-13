@@ -2,31 +2,46 @@ import mongoose from "mongoose";
 
 const productSchema = new mongoose.Schema(
   {
-    id: { type: String, required: true },
+    // Legacy field from the first version of the admin; kept for old records.
+    id: { type: String },
     // Readable URL (/product/<slug>). Set on create; older products get one
     // derived from brand + name until they are next edited (see lib/content).
     slug: { type: String },
-    image: { type: String, required: true },
-    name: { type: String, required: true },
-    category: { type: String, required: true },
-    brand: { type: String, required: true },
-    price: { type: Number, required: true },
-    originalPrice: { type: Number, required: false },
-    rating: { type: String, required: true },
-    inStock: { type: String, required: true },
-    isProductNew: { type: String, required: true },
+    name: { type: String, required: true, trim: true },
+    brand: { type: String, default: "", trim: true },
+    category: { type: String, required: true, trim: true },
+    // Stock-keeping unit / item code, optional but unique when set.
+    sku: { type: String, trim: true },
+    unit: { type: String, default: "pcs", trim: true },
+
+    price: { type: Number, required: true, min: 0 },
+    originalPrice: { type: Number, min: 0 },
+    // Private: never sent to the public site.
+    costPrice: { type: Number, min: 0 },
+
+    // Quantity on hand. null means stock is not tracked for this product.
+    stock: { type: Number, default: null },
+    lowStockAt: { type: Number, default: 5, min: 0 },
+
+    // Shown on the public website? Stock-only items stay private.
+    published: { type: Boolean, default: true },
+    image: { type: String, default: "" },
+    description: { type: String, default: "" },
     features: [{ type: String }],
-    description: { type: String },
-    specifications: {
-      type: String,
-    },
-    relatedProducts: {
-      type: String,
-    },
+    specifications: { type: String, default: "" },
+    relatedProducts: { type: String },
+    // Legacy availability flag, used when stock is not tracked.
+    inStock: { type: String, default: "true" },
+    isProductNew: { type: String, default: "false" },
+    rating: { type: String },
   },
   // updatedAt feeds the sitemap's lastmod.
   { timestamps: true }
 );
+
+productSchema.index({ sku: 1 }, { unique: true, sparse: true });
+productSchema.index({ name: 1 });
+productSchema.index({ category: 1 });
 
 const Product =
   mongoose.models.Product || mongoose.model("Product", productSchema);

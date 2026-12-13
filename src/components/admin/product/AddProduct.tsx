@@ -1,54 +1,67 @@
 "use client";
-import axios from "axios";
+import { useRouter } from "next/navigation";
 import { FormProvider, useForm } from "react-hook-form";
 import { toast } from "react-toastify";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { AddProductData } from "@/services/product.services";
 import ProductForm from "./ProductForm";
-import { ProductFormProps, ProductFormType } from "@/types/product.types";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
+import { buttonClass } from "@/components/admin/ui";
+import { ProductInput, type ProductInputData, type ProductInputValues } from "@/lib/validation";
+import { useCreateProduct } from "@/services/product.services";
+import { errorMessage } from "@/helper/errorMessage";
+
+export const EMPTY_PRODUCT: ProductInputValues = {
+  name: "",
+  brand: "",
+  category: "",
+  sku: "",
+  unit: "pcs",
+  price: "",
+  originalPrice: "",
+  costPrice: "",
+  trackStock: true,
+  stock: 0,
+  lowStockAt: 5,
+  inStock: true,
+  published: false,
+  isProductNew: false,
+  image: "",
+  description: "",
+  features: [],
+  specifications: "",
+};
 
 const AddProduct = () => {
-  const form = useForm({
-    resolver: zodResolver(ProductFormType),
+  const router = useRouter();
+  const create = useCreateProduct();
+  const form = useForm<ProductInputValues, unknown, ProductInputData>({
+    resolver: zodResolver(ProductInput),
+    defaultValues: EMPTY_PRODUCT,
   });
 
-  const { mutate, isPending } = AddProductData();
-
-  const onSubmit = async (data: ProductFormProps) => {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    mutate(data as any, {
+  const onSubmit = (data: ProductInputData) =>
+    create.mutate(data, {
       onSuccess: () => {
-        toast.success("Product added successfully!");
-        form.reset();
+        toast.success("Product added");
+        router.push("/admin/product");
       },
-      onError: (error) => {
-        if (axios.isAxiosError(error) && error.response) {
-          toast.error(error.response.data?.error || "Something went wrong");
-        } else {
-          toast.error("Something went wrong");
-        }
-      },
+      onError: (e) => toast.error(errorMessage(e)),
     });
-  };
 
   return (
     <div>
-      <AdminPageHeader eyebrow="INVENTORY" title="Add Product" />
+      <AdminPageHeader eyebrow="INVENTORY" title="Add product" />
       <FormProvider {...form}>
-        <form
-          onSubmit={form.handleSubmit(onSubmit)}
-          className="max-w-[1400px] mx-auto bg-white border border-border-light p-8 md:p-10"
-          encType="multipart/form-data"
-        >
+        <form onSubmit={form.handleSubmit(onSubmit)}>
           <ProductForm />
-          <button
-            type="submit"
-            disabled={isPending}
-            className="mt-8 w-full md:w-auto bg-forest hover:bg-mint hover:text-ink disabled:opacity-60 text-white font-extrabold px-10 py-3.5 transition-colors"
-          >
-            {isPending ? "Saving…" : "Save Product"}
-          </button>
+          <div className="mt-6 flex gap-3">
+            <button type="submit" disabled={create.isPending} className={buttonClass.primary}>
+              {create.isPending ? "Saving…" : "Save product"}
+            </button>
+            <button type="button" className={buttonClass.secondary} onClick={() => router.push("/admin/product")}>
+              Cancel
+            </button>
+          </div>
         </form>
       </FormProvider>
     </div>

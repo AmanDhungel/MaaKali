@@ -1,117 +1,107 @@
-import connectionDB from "@/connectDB/connectionDB";
-import { requireAdmin } from "@/lib/auth";
-import Product from "@/models/Product";
-import { NextRequest } from "next/server";
+import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
+import connectionDB from "@/connectDB/connectionDB";
+import Product from "@/models/Product";
+import StockMovement from "@/models/StockMovement";
+import { getAdmin } from "@/lib/auth";
+import { invalidId, isObjectId, notFound, readJson } from "@/lib/http";
+import { ProductInput } from "@/lib/validation";
+import { errorResponse, HttpError, withTransaction } from "@/lib/db";
+import { productFields, toAdminProduct, type ProductDoc } from "@/lib/inventory";
 import { currentProductSlug } from "@/lib/content";
+import { deleteImagesIfUnused } from "@/lib/cloudinary";
 
-export async function GET(
-  request: NextRequest,
-  { params }: { params: Promise<{ product: string }> }
-) {
+type Params = { params: Promise<{ product: string }> };
+
+export async function GET(_req: Request, { params }: Params) {
+  const admin = await getAdmin();
+  if ("response" in admin) return admin.response;
   const { product } = await params;
+  if (!isObjectId(product)) return invalidId();
   try {
     await connectionDB();
-    const productData = await Product.findById(product);
-    if (!productData) {
-      return new Response(JSON.stringify({ message: "Product not found" }), {
-        status: 404,
-      });
-    }
-    return new Response(JSON.stringify(productData), { status: 200 });
+    const doc = await Product.findById(product).lean<ProductDoc>();
+    if (!doc) return notFound("Product");
+    return NextResponse.json(toAdminProduct(doc));
   } catch (error) {
-    return new Response(
-      JSON.stringify({ message: "Something went wrong", error }),
-      { status: 500 }
-    );
+    return errorResponse(error, "product get");
   }
 }
 
-export async function DELETE(
-  request: NextRequest,
-  { params }: { params: Promise<{ product: string }> }
-) {
-  const denied = await requireAdmin();
-  if (denied) return denied;
+export async function PATCH(req: Request, { params }: Params) {
+  const admin = await getAdmin();
+  if ("response" in admin) return admin.response;
   const { product } = await params;
-  try {
-    await connectionDB();
-    const deletedProduct = await Product.findByIdAndDelete(product);
-    if (!deletedProduct) {
-      return new Response(JSON.stringify({ message: "Product not found" }), {
-        status: 404,
-      });
-    }
-    revalidatePath("/", "layout");
-    return new Response(JSON.stringify(deletedProduct), { status: 200 });
-  } catch (error) {
-    console.error("Error deleting product:", error);
-    return new Response(
-      JSON.stringify({ message: "Something went wrong", error }),
-      { status: 500 }
-    );
-  }
-}
+  if (!isObjectId(product)) return invalidId();
+  const body = await readJson(req, ProductInput, 50_000);
+  if (!body.ok) return body.response;
+  const input = body.data;
 
-export async function PATCH(
-  request: NextRequest,
-  { params }: { params: Promise<{ product: string }> }
-) {
-  const denied = await requireAdmin();
-  if (denied) return denied;
-  const { product } = await params;
-  const body = await request.json();
-  const {
-    image,
-    name,
-    category,
-    brand,
-    price,
-    originalPrice,
-    rating,
-    inStock,
-    isProductNew,
-    features,
-    description,
-    specifications,
-    relatedProducts,
-  } = body;
   try {
     await connectionDB();
     // Freeze the product's current URL before a rename can change it.
-    const existing = await Product.findById(product).select("slug").lean<{ slug?: string }>();
-    const slug = existing?.slug || (await currentProductSlug(product)) || undefined;
-    const updatedProduct = await Product.findByIdAndUpdate(
-      product,
-      {
-        slug,
-        image,
-        name,
-        category,
-        brand,
-        price,
-        originalPrice,
-        rating,
-        inStock,
-        isProductNew,
-        features,
-        description,
-        specifications,
-        relatedProducts,
-      },
-      { new: true }
-    );
-    if (!updatedProduct) {
-      return new Response(JSON.stringify({ message: "Product not found" }), {
-        status: 404,
-      });
+    const frozenSlug = await currentProductSlug(product);
+    const { before, after } = await withTransaction(async (session) => {
+      const existing = await Product.findById(product).session(session);
+      if (!existing) throw new HttpError(404, "Product not found.");
+      const before = existing.toObject() as ProductDoc;
+      const wasTracked = existing.stock !== null && existing.stock !== undefined;
+
+      existing.set(productFields(input));
+      if (!existing.slug && frozenSlug) existing.slug = frozenSlug;
+
+      // Quantities change only through stock adjustments and bills. Here
+      // tracking can be switched on (with an opening count) or off.
+      if (!input.trackStock) {
+        existing.stock = null;
+      } else if (!wasTracked) {
+        existing.stock = input.stock;
+        if (input.stock > 0) {
+          await StockMovement.create(
+            [
+              {
+                product: existing._id,
+                productName: existing.name,
+                change: input.stock,
+                balanceAfter: input.stock,
+                reason: "initial",
+                note: "Stock tracking started",
+                createdBy: admin.userId,
+              },
+            ],
+            { session }
+          );
+        }
+      }
+      await existing.save({ session });
+      return { before, after: existing.toObject() as ProductDoc };
+    });
+
+    if (before.image && before.image !== after.image) {
+      await deleteImagesIfUnused([before.image], { productId: product });
     }
     revalidatePath("/", "layout");
-    return new Response(JSON.stringify(updatedProduct), { status: 200 });
+    return NextResponse.json(toAdminProduct(after));
   } catch (error) {
-    return new Response(
-      JSON.stringify({ message: "Something went wrong", error }),
-      { status: 500 }
-    );
+    return errorResponse(error, "product update");
+  }
+}
+
+export async function DELETE(_req: Request, { params }: Params) {
+  const admin = await getAdmin();
+  if ("response" in admin) return admin.response;
+  const { product } = await params;
+  if (!isObjectId(product)) return invalidId();
+  try {
+    await connectionDB();
+    const deleted = await Product.findByIdAndDelete(product).lean<ProductDoc>();
+    if (!deleted) return notFound("Product");
+    // Bills keep their own copy of item names and prices, and the stock
+    // history keeps the product name, so both stay readable.
+    await deleteImagesIfUnused([deleted.image], { productId: product });
+    revalidatePath("/", "layout");
+    return NextResponse.json({ message: "Product deleted" });
+  } catch (error) {
+    return errorResponse(error, "product delete");
   }
 }
