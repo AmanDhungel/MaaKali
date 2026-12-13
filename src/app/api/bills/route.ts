@@ -11,7 +11,7 @@ import { apiError, escapeRegex, readJson } from "@/lib/http";
 import { BillInput } from "@/lib/validation";
 import { errorResponse, HttpError, withTransaction } from "@/lib/db";
 import { moveStock } from "@/lib/inventory";
-import { billTotals, lineAmount, paymentState, round2 } from "@/lib/billMath";
+import { billTotals, lineAmount, lineDiscount, paymentState, round2 } from "@/lib/billMath";
 import { nextBillNumber } from "@/lib/billing";
 
 const ListQuery = z.object({
@@ -142,7 +142,8 @@ export async function POST(req: Request) {
           unit,
           quantity: line.quantity,
           rate: round2(line.rate),
-          discount: round2(line.discount),
+          discountPercent: line.discountPercent,
+          discount: lineDiscount(line),
           amount: lineAmount(line),
         });
       }

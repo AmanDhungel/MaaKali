@@ -141,7 +141,9 @@ export default function BillView() {
                   {formatNumber(item.quantity)} {item.unit}
                 </td>
                 <td className="py-2 px-2 text-right tabular-nums">{formatMoney(item.rate)}</td>
-                <td className="py-2 px-2 text-right tabular-nums">{item.discount ? formatMoney(item.discount) : "–"}</td>
+                <td className="py-2 px-2 text-right tabular-nums">
+                  {item.discountPercent ? `${formatNumber(item.discountPercent)}%` : item.discount ? formatMoney(item.discount) : "–"}
+                </td>
                 <td className="py-2 pl-2 text-right font-semibold tabular-nums">{formatMoney(item.amount)}</td>
               </tr>
             ))}

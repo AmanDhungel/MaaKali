@@ -25,6 +25,7 @@ export interface BillItem {
   unit: string;
   quantity: number;
   rate: number;
+  discountPercent?: number;
   discount: number;
   amount: number;
 }

@@ -8,11 +8,18 @@ export const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 10
 export interface LineInput {
   quantity: number;
   rate: number;
-  discount?: number;
+  /** Line discount as a percentage of quantity × rate (0–100). */
+  discountPercent?: number;
+}
+
+/** Rupee value of a line's percentage discount. */
+export function lineDiscount(line: LineInput) {
+  const pct = Math.min(100, Math.max(0, line.discountPercent ?? 0));
+  return round2((line.quantity * line.rate * pct) / 100);
 }
 
 export function lineAmount(line: LineInput) {
-  return Math.max(0, round2(line.quantity * line.rate - (line.discount ?? 0)));
+  return Math.max(0, round2(line.quantity * line.rate - lineDiscount(line)));
 }
 
 export function billTotals(lines: LineInput[], billDiscount: number, vatRate: number) {

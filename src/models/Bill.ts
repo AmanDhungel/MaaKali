@@ -11,6 +11,9 @@ const itemSchema = new mongoose.Schema(
     unit: { type: String, default: "pcs" },
     quantity: { type: Number, required: true, min: 0 },
     rate: { type: Number, required: true, min: 0 },
+    // Line discount as a percentage, and its rupee value. Bills issued
+    // before percentages existed only have the rupee value.
+    discountPercent: { type: Number, default: 0, min: 0, max: 100 },
     discount: { type: Number, default: 0, min: 0 },
     amount: { type: Number, required: true, min: 0 },
   },

@@ -9,7 +9,7 @@ import { Badge, Field, Section, Switch, buttonClass, inputClass, labelClass } fr
 import { useProducts } from "@/services/product.services";
 import { useCustomer, useCustomers } from "@/services/customer.services";
 import { useBill, useCreateBill } from "@/services/bill.services";
-import { billTotals, VAT_RATE } from "@/lib/billMath";
+import { billTotals, lineAmount, VAT_RATE } from "@/lib/billMath";
 import { formatMoney, formatNumber } from "@/lib/format";
 import { errorMessage } from "@/helper/errorMessage";
 import { PAYMENT_METHOD_LABELS, type Customer } from "@/types/billing.types";
@@ -22,7 +22,8 @@ interface Line {
   unit: string;
   quantity: string;
   rate: string;
-  discount: string;
+  /** Line discount in percent. */
+  discountPercent: string;
   /** Stock on hand when added (null = not tracked / custom). */
   stock: number | null;
 }
@@ -84,7 +85,12 @@ export default function BillEditor() {
         unit: i.unit,
         quantity: String(i.quantity),
         rate: String(i.rate),
-        discount: i.discount ? String(i.discount) : "",
+        // Older bills stored a rupee discount: convert it to a percentage.
+        discountPercent: i.discountPercent
+          ? String(i.discountPercent)
+          : i.discount && i.quantity * i.rate > 0
+          ? String(Math.round(((i.discount / (i.quantity * i.rate)) * 100) * 100) / 100)
+          : "",
         stock: null,
       }))
     );
@@ -109,7 +115,7 @@ export default function BillEditor() {
   const totals = useMemo(
     () =>
       billTotals(
-        lines.map((l) => ({ quantity: num(l.quantity), rate: num(l.rate), discount: num(l.discount) })),
+        lines.map((l) => ({ quantity: num(l.quantity), rate: num(l.rate), discountPercent: num(l.discountPercent) })),
         num(discount),
         vat ? VAT_RATE : 0
       ),
@@ -132,7 +138,7 @@ export default function BillEditor() {
           unit: p.unit,
           quantity: "1",
           rate: String(p.price),
-          discount: "",
+          discountPercent: "",
           stock: p.stock,
         },
       ];
@@ -143,7 +149,7 @@ export default function BillEditor() {
   const addCustom = () => {
     setLines((current) => [
       ...current,
-      { key: newKey(), name: "", unit: "pcs", quantity: "1", rate: "", discount: "", stock: null },
+      { key: newKey(), name: "", unit: "pcs", quantity: "1", rate: "", discountPercent: "", stock: null },
     ]);
     setFocusNewCustom(true);
   };
@@ -167,6 +173,9 @@ export default function BillEditor() {
     if (!lines.length) return toast.error("Add at least one item.");
     if (lines.some((l) => !l.name.trim())) return toast.error("Every item needs a name.");
     if (lines.some((l) => num(l.quantity) <= 0)) return toast.error("Quantities must be more than zero.");
+    if (lines.some((l) => num(l.discountPercent) < 0 || num(l.discountPercent) > 100)) {
+      return toast.error("Item discounts must be between 0% and 100%.");
+    }
     const short = lines.find(overStock);
     if (short) return toast.error(`Only ${formatNumber(short.stock)} ${short.unit} of "${short.name}" in stock.`);
     if (totals.total <= 0) return toast.error("The bill total must be more than zero.");
@@ -184,7 +193,7 @@ export default function BillEditor() {
           unit: l.unit,
           quantity: num(l.quantity),
           rate: num(l.rate),
-          discount: num(l.discount),
+          discountPercent: num(l.discountPercent),
         })),
         discount: num(discount),
         vatRate: vat ? VAT_RATE : 0,
@@ -408,14 +417,14 @@ export default function BillEditor() {
                       <th className="px-1.5 py-2.5 w-[72px]">Qty</th>
                       <th className="px-1.5 py-2.5 w-[68px]">Unit</th>
                       <th className="px-1.5 py-2.5 w-[92px]">Rate</th>
-                      <th className="px-1.5 py-2.5 w-[76px]">Disc.</th>
+                      <th className="px-1.5 py-2.5 w-[76px]">Disc. %</th>
                       <th className="px-2 py-2.5 w-[104px] text-right">Amount</th>
                       <th className="px-1 py-2.5 w-9" />
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border-light">
                     {lines.map((l, i) => {
-                      const amount = Math.max(0, num(l.quantity) * num(l.rate) - num(l.discount));
+                      const amount = lineAmount({ quantity: num(l.quantity), rate: num(l.rate), discountPercent: num(l.discountPercent) });
                       const isLast = i === lines.length - 1;
                       return (
                         <tr key={l.key} className="align-top">
@@ -473,10 +482,12 @@ export default function BillEditor() {
                               min={0}
                               step="0.01"
                               inputMode="decimal"
-                              value={l.discount}
-                              onChange={(e) => update(l.key, { discount: e.target.value })}
+                              max={100}
+                              value={l.discountPercent}
+                              onChange={(e) => update(l.key, { discountPercent: e.target.value })}
                               placeholder="0"
-                              className={inputClass()}
+                              aria-label="Discount percent"
+                              className={inputClass(num(l.discountPercent) < 0 || num(l.discountPercent) > 100)}
                             />
                           </td>
                           <td className="px-2 py-2.5 text-right font-bold tabular-nums whitespace-nowrap">{formatMoney(amount)}</td>

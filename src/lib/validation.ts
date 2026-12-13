@@ -109,7 +109,11 @@ export const BillItemInput = z.object({
   unit: z.string().trim().min(1).max(20).default("pcs"),
   quantity: z.coerce.number().positive("Quantity must be more than zero").max(1_000_000),
   rate: z.coerce.number().min(0, "Rate cannot be negative").max(10_000_000),
-  discount: z.coerce.number().min(0).max(10_000_000).default(0),
+  discountPercent: z.coerce
+    .number()
+    .min(0, "Discount cannot be negative")
+    .max(100, "Discount cannot be more than 100%")
+    .default(0),
 });
 
 export const BillInput = z.object({
